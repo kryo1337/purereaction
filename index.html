@@ -563,17 +563,19 @@
                 state: exp.get_state(),
                 ms: exp.get_last_reaction_ms(),
               });
-            } else {
-              canvas.width = W;
-              canvas.height = H;
-              if (ctx) {
-                ctx.imageSmoothingEnabled = false;
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.font = "24px monospace";
-              }
-              prevState = -1;
             }
+            canvas.width = W;
+            canvas.height = H;
+            if (ctx) {
+              ctx.imageSmoothingEnabled = false;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.font = "24px monospace";
+              const cur = exp.get_state();
+              ctx.fillStyle = STATE_COLORS[cur] || STATE_COLORS[0];
+              ctx.fillRect(0, 0, W, H);
+            }
+            prevState = -1;
           }, 50);
         });
 
@@ -589,8 +591,7 @@
 
         let useWorker = false;
         let ctx = canvas.getContext("2d", {
-          alpha: true,
-          desynchronized: true,
+          alpha: false,
           willReadFrequently: false,
         });
         ctx.imageSmoothingEnabled = false;
@@ -598,13 +599,15 @@
         ctx.textBaseline = "middle";
         ctx.font = "24px monospace";
         canvas.style.backgroundColor = STATE_COLORS[0];
+        ctx.fillStyle = STATE_COLORS[0];
+        ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = "#ffffff";
         ctx.fillText("click to begin", W >> 1, H >> 1);
 
         try {
           stateBuffer = new SharedArrayBuffer(8);
           stateView = new Uint32Array(stateBuffer);
-          offscreen = canvas.transferControlToOffscreen();
+          const dummyOffscreen = new OffscreenCanvas(2, 2);
           worker = new Worker(
             self.__WORKER_SRC
               ? URL.createObjectURL(
@@ -617,6 +620,9 @@
             if (e.data.type === "onset") {
               readyAt = e.data.abs - performance.timeOrigin;
               isReady = true;
+              if (exp.get_state() === 2) {
+                canvas.style.backgroundColor = STATE_COLORS[2];
+              }
               if (trialPending) {
                 trialPending = false;
                 recordTrial();
@@ -626,15 +632,14 @@
           worker.postMessage(
             {
               type: "init",
-              canvas: offscreen,
+              canvas: dummyOffscreen,
               size: { W, H },
               stateBuffer,
               colors: STATE_COLORS,
             },
-            [offscreen],
+            [dummyOffscreen],
           );
           useWorker = true;
-          ctx = null;
         } catch (err) {
           useWorker = false;
           stateBuffer = null;
@@ -776,7 +781,8 @@
         }
         function paint(ctx, W, H, s, repaint, ms) {
           if (repaint) {
-            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = STATE_COLORS[s] || STATE_COLORS[0];
+            ctx.fillRect(0, 0, W, H);
           }
 
           switch (s) {
@@ -855,11 +861,12 @@
 
           canvas.classList.toggle("waiting", s === 1);
           const ms = Math.round(measuredMs());
+          canvas.style.backgroundColor = STATE_COLORS[s] || STATE_COLORS[0];
           if (useWorker && stateView) {
             Atomics.store(stateView, 1, ms);
             Atomics.store(stateView, 0, s);
-          } else if (ctx) {
-            canvas.style.backgroundColor = STATE_COLORS[s] || STATE_COLORS[0];
+          }
+          if (ctx) {
             paint(ctx, W, H, s, true, ms);
           }
         }
@@ -906,8 +913,10 @@
           if (useWorker && stateView) {
             Atomics.store(stateView, 0, exp.get_state());
             Atomics.store(stateView, 1, 0);
-          } else if (ctx) {
-            ctx.clearRect(0, 0, W, H);
+          }
+          if (ctx) {
+            ctx.fillStyle = STATE_COLORS[0];
+            ctx.fillRect(0, 0, W, H);
             ctx.fillStyle = "#ffffff";
             ctx.font = "24px monospace";
             ctx.fillText("click to begin", W >> 1, H >> 1);
