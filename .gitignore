@@ -1,0 +1,7 @@
+zig-out/
+.zig-cache/
+.gemini/
+gha-creds-*.json
+node_modules/
+dist/
+.env
