@@ -6,12 +6,30 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
     />
+    <title>pureReaction - reaction time test and trainer</title>
     <meta
       name="description"
-      content="A minimal, web-based reaction time game built with Zig and WebAssembly."
+      content="Measure and train your reaction time. Randomized 1.5–4s waits, off-thread rendering for jank-free millisecond timing, custom trial counts and personal bests."
     />
-    <title>pureReaction</title>
-    <link rel="icon" href="data:," />
+    <link rel="canonical" href="https://purereaction.kryo.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://purereaction.kryo.dev/" />
+    <meta property="og:site_name" content="pureReaction" />
+    <meta
+      property="og:title"
+      content="pureReaction - reaction time test and trainer"
+    />
+    <meta
+      property="og:description"
+      content="Measure and train your reaction time. Randomized 1.5–4s waits, off-thread rendering for jank-free millisecond timing, custom trial counts and personal bests."
+    />
+    <meta property="og:image" content="https://purereaction.kryo.dev/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@kryoxd" />
+    <meta name="theme-color" content="#0b0c0f" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link
       rel="preload"
       href="reaction.wasm?v=2"
@@ -397,7 +415,11 @@
             <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
           </svg>
         </a>
-        <a href="https://github.com/kryo1337/purereaction" target="_blank" aria-label="GitHub">
+        <a
+          href="https://github.com/kryo1337/purereaction"
+          target="_blank"
+          aria-label="GitHub"
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="22"
@@ -409,7 +431,9 @@
             stroke-linecap="round"
             stroke-linejoin="round"
           >
-            <path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" />
+            <path
+              d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"
+            />
           </svg>
         </a>
       </div>
@@ -437,10 +461,18 @@
           <div id="headline">- <span>ms avg</span></div>
           <div id="pb-line"></div>
           <div id="stats">
-            <div><span class="k">average</span><span class="v" id="avg">-</span></div>
-            <div><span class="k">median</span><span class="v" id="med">-</span></div>
-            <div><span class="k">fastest</span><span class="v" id="fast">-</span></div>
-            <div><span class="k">slowest</span><span class="v" id="slow">-</span></div>
+            <div>
+              <span class="k">average</span><span class="v" id="avg">-</span>
+            </div>
+            <div>
+              <span class="k">median</span><span class="v" id="med">-</span>
+            </div>
+            <div>
+              <span class="k">fastest</span><span class="v" id="fast">-</span>
+            </div>
+            <div>
+              <span class="k">slowest</span><span class="v" id="slow">-</span>
+            </div>
           </div>
           <div id="bars"></div>
           <div id="bars-note" hidden></div>
@@ -670,10 +702,7 @@
           }
           if (store.bestFast > 0) {
             s +=
-              (s ? "  ·  " : "") +
-              "best " +
-              Math.round(store.bestFast) +
-              " ms";
+              (s ? "  ·  " : "") + "best " + Math.round(store.bestFast) + " ms";
           }
           statusEl.textContent = s;
         }
@@ -683,7 +712,7 @@
           if (arr.length > 60) {
             barsEl.innerHTML = "";
             barsNoteEl.textContent =
-              arr.length + " trials — chart hidden for large sessions";
+              arr.length + " trials - chart hidden for large sessions";
             barsNoteEl.hidden = false;
             return;
           }
@@ -711,8 +740,7 @@
         }
 
         function showOverlay(a, m, f, s) {
-          headlineEl.innerHTML =
-            Math.round(a) + " <span>ms avg</span>";
+          headlineEl.innerHTML = Math.round(a) + " <span>ms avg</span>";
           avgEl.textContent = Math.round(a) + " ms";
           medEl.textContent = Math.round(m) + " ms";
           fastEl.textContent = Math.round(f) + " ms";
@@ -742,8 +770,7 @@
           if (recent.length > 1) {
             const rAvg =
               recent.reduce((acc, x) => acc + x.avg, 0) / recent.length;
-            pb +=
-              " · recent avg " + Math.round(rAvg) + " ms";
+            pb += " · recent avg " + Math.round(rAvg) + " ms";
           }
           pbLineEl.innerHTML = pb;
           saveStore();
@@ -792,7 +819,7 @@
             case 4:
               ctx.font = "24px monospace";
               ctx.fillStyle = "#ffffff";
-              ctx.fillText("too soon — click to retry", W >> 1, H >> 1);
+              ctx.fillText("too soon - click to retry", W >> 1, H >> 1);
               break;
           }
         }

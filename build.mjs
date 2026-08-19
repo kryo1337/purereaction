@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, cp } from "node:fs/promises";
 import { transform } from "esbuild";
 
 const html = await readFile("index.html", "utf8");
@@ -33,5 +33,8 @@ out = out.replace(
 );
 
 await mkdir("dist", { recursive: true });
+await cp("public", "dist", { recursive: true }).catch((err) => {
+  if (err.code !== "ENOENT") throw err;
+});
 await writeFile("dist/index.html", out);
 console.log("dist/index.html", out.length, "bytes");

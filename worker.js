@@ -180,7 +180,7 @@ self.onmessage = (e) => {
         "#ffffff",
       );
       textFalseStart = createTextBitmap(
-        "too soon — click to retry",
+        "too soon - click to retry",
         "24px monospace",
         "#ffffff",
       );

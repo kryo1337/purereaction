@@ -10,6 +10,9 @@ const mime = {
   ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".wasm": "application/wasm",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webmanifest": "application/manifest+json",
 };
 
 const server = http.createServer(async (req, res) => {
@@ -18,7 +21,9 @@ const server = http.createServer(async (req, res) => {
     let path = url.pathname;
     if (path === "/" || path === "") path = "/index.html";
     const filePath = new URL(`.${path}`, import.meta.url);
-    const data = await readFile(filePath);
+    const data = await readFile(filePath).catch(() =>
+      readFile(new URL(`./public${path}`, import.meta.url)),
+    );
     const type = mime[extname(path)] || "application/octet-stream";
 
     let cacheControl = "no-store";
