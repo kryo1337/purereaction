@@ -13,15 +13,18 @@ let reportOnset = false;
 let textIdle = null;
 let textMeasured = null;
 let textFalseStart = null;
+let textUnit = null;
 let digitSheet = null;
+let digitWidth = 0;
+let unitWidth = 0;
 
-const DIGIT_WIDTH = 32;
-const DIGIT_HEIGHT = 40;
+const DIGIT_HEIGHT = 88;
+const UNIT_GAP = 10;
+let unitDrop = 0;
 
 function createTextBitmap(text, font, color) {
   const off = new OffscreenCanvas(512, 64);
   const c = off.getContext("2d", { alpha: true, willReadFrequently: false });
-  c.imageSmoothingEnabled = false;
   c.font = font;
   c.textAlign = "center";
   c.textBaseline = "middle";
@@ -30,62 +33,77 @@ function createTextBitmap(text, font, color) {
   return off;
 }
 
-function createDigitSheet() {
-  const sheet = new OffscreenCanvas(DIGIT_WIDTH * 13, DIGIT_HEIGHT);
+function createDigitSheet(font) {
+  const probe = new OffscreenCanvas(1, 1).getContext("2d");
+  probe.textBaseline = "middle";
+  probe.font = "700 80px " + font;
+  const digit = probe.measureText("1");
+  digitWidth = Math.ceil(digit.width);
+  probe.font = "28px " + font;
+  const unit = probe.measureText("m");
+  unitWidth = Math.ceil(probe.measureText("ms").width);
+  unitDrop = Math.round(
+    digit.actualBoundingBoxDescent - unit.actualBoundingBoxDescent,
+  );
+
+  const sheet = new OffscreenCanvas(digitWidth * 10, DIGIT_HEIGHT);
   const c = sheet.getContext("2d", { alpha: true, willReadFrequently: false });
-  c.imageSmoothingEnabled = false;
-  c.font = "40px monospace";
+  c.font = "700 80px " + font;
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillStyle = "#9d7cff";
-
-  const chars = "0123456789 ms";
-  for (let i = 0; i < 13; i++) {
-    c.fillText(
-      chars[i],
-      i * DIGIT_WIDTH + (DIGIT_WIDTH >> 1),
-      DIGIT_HEIGHT >> 1,
-    );
+  for (let i = 0; i < 10; i++) {
+    c.fillText(String(i), (i + 0.5) * digitWidth, DIGIT_HEIGHT >> 1);
   }
-
   return sheet;
+}
+
+async function prepare({ font, fontData, verb }) {
+  if (fontData) {
+    try {
+      const face = new FontFace("Oxanium", fontData, { weight: "400 700" });
+      self.fonts.add(await face.load());
+    } catch {}
+  }
+  textIdle = createTextBitmap(verb + " to begin", "28px " + font, "#ffffff");
+  textMeasured = createTextBitmap(
+    verb + " for next trial",
+    "20px " + font,
+    "#c3c7cd",
+  );
+  textFalseStart = createTextBitmap(
+    "too soon - " + verb + " to retry",
+    "28px " + font,
+    "#ffffff",
+  );
+  textUnit = createTextBitmap("ms", "28px " + font, "#a3a9b2");
+  digitSheet = createDigitSheet(font);
+  if (lastState <= 0) render(0, 0);
+  self.postMessage({ type: "painted" });
 }
 
 function drawDigits(ms, x, y) {
   if (!digitSheet) return;
 
-  const str = String(ms) + " ms";
-  const totalWidth = str.length * DIGIT_WIDTH;
-  let drawX = x - (totalWidth >> 1);
+  const str = String(ms);
+  const digits = str.length * digitWidth;
+  let drawX = x - ((digits + UNIT_GAP + unitWidth) >> 1);
 
   for (let i = 0; i < str.length; i++) {
-    const ch = str[i];
-    let idx;
-    if (ch >= "0" && ch <= "9") {
-      idx = ch.charCodeAt(0) - 48;
-    } else if (ch === " ") {
-      idx = 10;
-    } else if (ch === "m") {
-      idx = 11;
-    } else if (ch === "s") {
-      idx = 12;
-    } else {
-      continue;
-    }
-
     ctx.drawImage(
       digitSheet,
-      idx * DIGIT_WIDTH,
+      (str.charCodeAt(i) - 48) * digitWidth,
       0,
-      DIGIT_WIDTH,
+      digitWidth,
       DIGIT_HEIGHT,
       drawX,
       y - (DIGIT_HEIGHT >> 1),
-      DIGIT_WIDTH,
+      digitWidth,
       DIGIT_HEIGHT,
     );
-    drawX += DIGIT_WIDTH;
+    drawX += digitWidth;
   }
+  ctx.drawImage(textUnit, drawX + UNIT_GAP + (unitWidth >> 1) - 256, y + unitDrop - 32);
 }
 
 function render(state, ms) {
@@ -99,9 +117,9 @@ function render(state, ms) {
 
   switch (state) {
     case 3:
-      drawDigits(ms, cx, cy);
+      drawDigits(ms, cx, cy - 16);
       if (textMeasured) {
-        ctx.drawImage(textMeasured, cx - 256, cy + 10);
+        ctx.drawImage(textMeasured, cx - 256, cy + 16);
       }
       break;
     case 0:
@@ -169,22 +187,7 @@ self.onmessage = (e) => {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      textIdle = createTextBitmap(
-        "click to begin",
-        "24px monospace",
-        "#ffffff",
-      );
-      textMeasured = createTextBitmap(
-        "click for next trial",
-        "20px monospace",
-        "#ffffff",
-      );
-      textFalseStart = createTextBitmap(
-        "too soon - click to retry",
-        "24px monospace",
-        "#ffffff",
-      );
-      digitSheet = createDigitSheet();
+      prepare(msg);
 
       if (stateView) {
         requestAnimationFrame(renderLoop);

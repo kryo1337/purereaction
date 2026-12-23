@@ -6,29 +6,26 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
     />
-    <title>pureReaction - reaction time test and trainer</title>
+    <title>pureReaction</title>
     <meta
       name="description"
-      content="Measure and train your reaction time. Randomized 1.5–4s waits, off-thread rendering for jank-free millisecond timing, custom trial counts and personal bests."
+      content="reaction time tester, better than humanbenchmark"
     />
     <link rel="canonical" href="https://purereaction.kryo.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://purereaction.kryo.dev/" />
     <meta property="og:site_name" content="pureReaction" />
-    <meta
-      property="og:title"
-      content="pureReaction - reaction time test and trainer"
-    />
+    <meta property="og:title" content="pureReaction" />
     <meta
       property="og:description"
-      content="Measure and train your reaction time. Randomized 1.5–4s waits, off-thread rendering for jank-free millisecond timing, custom trial counts and personal bests."
+      content="reaction time tester, better than humanbenchmark"
     />
     <meta property="og:image" content="https://purereaction.kryo.dev/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@kryoxd" />
     <meta name="theme-color" content="#0b0c0f" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png?v=2" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link
       rel="preload"
@@ -44,13 +41,14 @@
         --surface: #15171c;
         --surface-2: #1c1f26;
         --border: #262a31;
-        --border-2: #343943;
+        --border-2: #3a404b;
         --text: #e8eaed;
-        --muted: #9aa0a8;
-        --faint: #555b64;
-        --accent: #00ff66;
-        --warn: #9d7cff;
-        --danger: #f85149;
+        --muted: #a3a9b2;
+        --faint: #878e98;
+        --bar: #59616e;
+        --go: #00ff66;
+        --wait: #ff1f44;
+        --value: #9d7cff;
       }
       html,
       body {
@@ -62,46 +60,170 @@
         margin: 0;
         background: var(--bg);
         color: var(--text);
-        font-family:
-          ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Monaco,
-          "Courier New", monospace;
+        font-family: Oxanium, system-ui, sans-serif;
+        font-size: 15px;
         touch-action: none;
       }
       #wrap {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
+        display: grid;
+        grid-template-rows: 56px minmax(0, 1fr) auto auto;
         height: 100vh;
         height: 100dvh;
-        gap: 14px;
+        padding: 0 16px;
         position: relative;
         box-sizing: border-box;
         overflow: hidden;
       }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #brand {
+        display: flex;
+        align-items: center;
+        margin: 0;
+        font-size: 19px;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+        color: var(--muted);
+      }
+      #brand b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      #links {
+        display: flex;
+        gap: 4px;
+        margin-right: -8px;
+      }
+      #links a {
+        display: flex;
+        padding: 8px;
+        color: var(--faint);
+      }
+      #stage {
+        min-height: 0;
+      }
       canvas {
-        image-rendering: pixelated;
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #0040c0;
         box-shadow: 0 0 0 1px var(--border);
-        border-radius: 6px;
         touch-action: none;
-        max-width: 100%;
-        max-height: 100%;
         contain: strict;
         will-change: transform;
         transform: translateZ(0);
       }
-      canvas.waiting {
-        box-shadow: 0 0 0 2px #c80050;
+      #bar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding-top: 16px;
+        color: var(--muted);
       }
       #status {
-        height: 16px;
-        font-size: 12px;
-        letter-spacing: 0.08em;
-        color: var(--muted);
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        white-space: pre;
         contain: content;
       }
-      #status .pb {
+      #hint kbd {
+        margin: 0 2px;
+      }
+      #hint .touch {
+        display: none;
+      }
+      #controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      kbd,
+      #trial-count {
+        box-sizing: border-box;
+        height: 26px;
+        vertical-align: middle;
+      }
+      kbd {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border-2);
+        border-bottom-width: 2px;
+        border-radius: 3px;
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+      }
+      button {
+        background: none;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      #restart {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        padding: 0;
+        margin-right: 14px;
+      }
+      #trial-count {
+        width: 72px;
+        padding: 0 8px;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border-2);
+        border-radius: 3px;
+        font: inherit;
+        appearance: textfield;
+        -moz-appearance: textfield;
+      }
+      #trial-count::-webkit-outer-spin-button,
+      #trial-count::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      #trial-count:disabled {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      #custom-error {
+        color: var(--wait);
+      }
+      footer {
+        display: flex;
+        justify-content: center;
+        gap: 0.4em;
+        padding: 28px 0 14px;
+        font-size: 13px;
         color: var(--faint);
+        pointer-events: none;
+      }
+      footer a {
+        color: var(--text);
+        font-weight: 700;
+        text-decoration: none;
+        pointer-events: auto;
+      }
+      #links a:hover,
+      #restart:hover {
+        color: var(--text);
+      }
+      footer a:hover {
+        text-decoration: underline;
+      }
+      :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
       }
       #overlay {
         position: absolute;
@@ -110,300 +232,226 @@
         align-items: center;
         justify-content: center;
         z-index: 20;
-        background: rgba(11, 12, 15, 0.55);
-        content-visibility: auto;
+        background: rgba(11, 12, 15, 0.6);
       }
       #overlay.show {
         display: flex;
-        animation: fade 0.18s ease-out;
+        animation: fade 0.12s ease-out;
       }
       @keyframes fade {
         from {
           opacity: 0;
         }
-        to {
-          opacity: 1;
-        }
       }
       #panel {
+        box-sizing: border-box;
+        width: min(calc(100vw - 32px), 376px);
+        padding: 22px 24px 24px;
         background: var(--surface);
-        color: var(--text);
-        padding: 20px 24px;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        min-width: 300px;
-        max-width: min(92vw, 420px);
+        border: 1px solid var(--border-2);
+        border-radius: 4px;
         text-align: center;
         box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+        font-variant-numeric: tabular-nums;
       }
       #panel h2 {
-        margin: 0 0 4px 0;
-        font-size: 13px;
+        margin: 0;
+        font-size: 15px;
         font-weight: 600;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--muted);
       }
       #headline {
-        font-size: 36px;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 10px;
+        margin: 6px 0 4px;
+        font-size: 60px;
+        line-height: 1;
         font-weight: 700;
-        color: var(--warn);
-        margin: 6px 0 2px;
-        font-variant-numeric: tabular-nums;
+        color: var(--value);
       }
       #headline span {
-        font-size: 16px;
-        color: var(--muted);
+        font-size: 19px;
         font-weight: 400;
+        color: var(--muted);
       }
       #pb-line {
-        font-size: 12px;
+        min-height: 18px;
+        margin-bottom: 16px;
+        font-size: min(14px, 3.6vw);
+        line-height: 18px;
+        white-space: nowrap;
         color: var(--muted);
-        margin-bottom: 12px;
-        min-height: 14px;
       }
       #pb-line .up {
-        color: var(--accent);
+        color: var(--go);
       }
       #stats {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 1px;
+        margin-bottom: 16px;
         background: var(--border);
         border: 1px solid var(--border);
-        border-radius: 8px;
-        overflow: hidden;
-        margin: 0 0 12px;
       }
       #stats div {
+        padding: 9px 6px;
         background: var(--surface-2);
-        padding: 8px 6px;
       }
       #stats .k {
         display: block;
-        font-size: 10px;
-        letter-spacing: 0.12em;
+        margin-bottom: 3px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--faint);
-        margin-bottom: 2px;
       }
       #stats .v {
-        font-size: 16px;
-        font-variant-numeric: tabular-nums;
+        font-size: 19px;
       }
       #bars {
         display: flex;
         flex-direction: column;
-        gap: 3px;
-        margin: 0 0 14px;
-        max-height: 130px;
+        gap: 4px;
+        max-height: 144px;
+        margin-bottom: 18px;
         overflow-y: auto;
-        text-align: left;
       }
       .bar-row {
         display: grid;
-        grid-template-columns: 22px 1fr 48px;
+        grid-template-columns: 2ch 1fr 4ch;
         align-items: center;
-        gap: 8px;
-        font-size: 11px;
+        gap: 10px;
+        font-size: 14px;
+        line-height: 16px;
+        text-align: right;
         color: var(--muted);
-        font-variant-numeric: tabular-nums;
       }
       .bar-row .n {
-        text-align: right;
         color: var(--faint);
       }
-      .bar-row .ms {
-        text-align: right;
-      }
       .bar-track {
-        height: 6px;
-        border-radius: 3px;
+        height: 8px;
         background: var(--border);
-        overflow: hidden;
       }
       .bar-fill {
         height: 100%;
-        border-radius: 3px;
-        background: var(--border-2);
+        background: var(--bar);
       }
       .bar-row.best .bar-fill {
-        background: var(--accent);
+        background: var(--go);
       }
       .bar-row.best .ms {
-        color: var(--accent);
+        color: var(--go);
       }
       .bar-row.worst .bar-fill {
-        background: #c80050;
+        background: var(--wait);
+      }
+      .bar-row.worst .ms {
+        color: var(--wait);
       }
       #bars-note {
-        font-size: 11px;
+        margin: -8px 0 16px;
+        font-size: 13px;
         color: var(--faint);
-        margin: -8px 0 12px;
       }
-      #panel button {
-        width: 100%;
-        padding: 9px 12px;
-        background: var(--surface-2);
-        color: var(--text);
-        border: 1px solid var(--border-2);
-        border-radius: 8px;
-        cursor: pointer;
-        font-family: inherit;
-        font-size: 13px;
-        letter-spacing: 0.06em;
-        transition:
-          background 0.15s,
-          border-color 0.15s;
-      }
-      #panel button:hover {
-        background: #232730;
-        border-color: #454c58;
-      }
-      #panel button:active {
-        background: #2a2f3a;
-      }
-      #hint {
-        color: var(--muted);
-        font-size: 13px;
-        letter-spacing: 0.04em;
-      }
-      #controls {
+      #reset {
         display: flex;
-        flex-direction: column;
         align-items: center;
-        gap: 8px;
-        color: var(--muted);
-        font-size: 13px;
-      }
-      #controls .row {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
         justify-content: center;
         gap: 10px;
-        align-items: center;
-      }
-      #controls label {
-        color: var(--faint);
-        letter-spacing: 0.04em;
-      }
-      #controls input {
-        padding: 5px 8px;
-        background: var(--surface);
-        color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        font-family: inherit;
-        font-size: 13px;
-      }
-      #controls input:focus-visible {
-        outline: 1px solid var(--border-2);
-      }
-      #controls input {
-        width: 72px;
-        appearance: textfield;
-        -moz-appearance: textfield;
-      }
-      #controls input::-webkit-outer-spin-button,
-      #controls input::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
-      #controls input:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-        pointer-events: none;
-      }
-      .error-hint {
-        color: var(--danger);
-        font-size: 12px;
-        margin-top: -4px;
-      }
-      #brand {
-        position: absolute;
-        top: 22px;
-        left: 24px;
-        z-index: 10;
-        font-size: 14px;
-        letter-spacing: 0.06em;
-        color: var(--muted);
-      }
-      #brand b {
-        color: var(--text);
-        font-weight: 600;
-      }
-      #header-icons {
-        position: absolute;
-        top: 20px;
-        right: 24px;
-        display: flex;
-        gap: 12px;
-        z-index: 10;
-      }
-      #header-icons a {
-        color: var(--faint);
-        transition: color 0.15s;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #header-icons a:hover {
-        color: var(--text);
-      }
-      #loading {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--bg);
-        z-index: 30;
-        transition: opacity 0.3s;
-      }
-      #loading.hidden {
-        opacity: 0;
-        pointer-events: none;
-      }
-      #loading span {
-        color: var(--faint);
-        font-size: 14px;
-      }
-      #footer {
-        position: absolute;
-        bottom: 12px;
-        left: 0;
         width: 100%;
-        text-align: center;
-        font-size: 12px;
-        color: #3a3f47;
-        z-index: 10;
-        pointer-events: none;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
+        height: 42px;
+        padding: 0 12px;
+        font-size: 16px;
+        background: var(--surface-2);
+        border: 1px solid var(--border-2);
+        border-radius: 3px;
       }
-      #footer a {
-        color: var(--faint);
-        text-decoration: none;
-        pointer-events: auto;
-        transition: color 0.15s;
+      #reset:hover {
+        background: #262b35;
+        border-color: #525a68;
       }
-      #footer a:hover {
-        color: var(--muted);
+      @media (pointer: coarse) {
+        #hint .touch {
+          display: inline;
+        }
+        #hint .keys,
+        kbd {
+          display: none;
+        }
+        #trial-count {
+          height: 32px;
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 420px) {
+        #panel {
+          padding: 18px 16px;
+        }
+      }
+      @media (max-height: 480px) {
+        #wrap {
+          grid-template-rows: 44px minmax(0, 1fr) auto;
+        }
+        #bar {
+          flex-direction: row;
+          justify-content: center;
+          gap: 32px;
+          min-height: 44px;
+          padding: 0;
+        }
+        #hint,
+        footer {
+          display: none;
+        }
+        #panel {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 24px;
+          align-items: center;
+          width: min(calc(100vw - 32px), 640px);
+          padding: 16px 20px;
+        }
+        #pb-line {
+          font-size: 13px;
+        }
+        #panel > * {
+          grid-column: 1;
+        }
+        #panel #stats,
+        #panel #bars,
+        #panel #bars-note {
+          grid-column: 2;
+        }
+        #stats {
+          grid-row: 1 / span 3;
+        }
+        #bars {
+          grid-row: 4 / span 2;
+          margin: 0;
+        }
+        #reset {
+          grid-row: 4;
+        }
       }
     </style>
   </head>
   <body>
-    <div id="loading"><span>Loading…</span></div>
     <div id="wrap">
-      <div id="brand"><b>pure</b>Reaction</div>
-      <div id="header-icons">
-        <a href="https://x.com/kryoxd" target="_blank" aria-label="X">
+      <header>
+        <h1 id="brand">
+          <b>pure</b>Reaction
+        </h1>
+        <div id="links">
+          <a href="https://x.com/kryoxd" target="_blank" aria-label="X">
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            width="22"
-            height="22"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -414,16 +462,16 @@
             <path d="M4 4l11.733 16h4.267l-11.733 -16z" />
             <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
           </svg>
-        </a>
-        <a
-          href="https://github.com/kryo1337/purereaction"
-          target="_blank"
-          aria-label="GitHub"
-        >
+          </a>
+          <a
+            href="https://github.com/kryo1337/purereaction"
+            target="_blank"
+            aria-label="GitHub"
+          >
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            width="22"
-            height="22"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -435,14 +483,21 @@
               d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"
             />
           </svg>
-        </a>
-      </div>
-      <canvas id="canvas" width="480" height="270"></canvas>
-      <div id="status"></div>
-      <div id="controls">
-        <span id="hint">click / space to react &middot; r to reset</span>
-        <div class="row">
-          <label for="trial-count">trials per session</label>
+          </a>
+        </div>
+      </header>
+      <div id="stage"><canvas id="canvas" width="480" height="270"></canvas></div>
+      <div id="bar">
+        <div id="status"></div>
+        <div id="hint">
+          <span class="keys"
+            >wait for green, then <kbd>click</kbd> or <kbd>space</kbd></span
+          ><span class="touch">wait for green, then tap</span>
+        </div>
+        <div id="controls">
+          <span id="custom-error" role="alert" hidden></span>
+          <button id="restart" type="button"><kbd>r</kbd> reset</button>
+          <label for="trial-count">trials</label>
           <input
             id="trial-count"
             type="number"
@@ -453,37 +508,36 @@
             value="5"
           />
         </div>
-        <span id="custom-error" class="error-hint" hidden></span>
       </div>
+      <footer>
+        <span
+          >developed by <a href="https://kryo.dev" target="_blank">kryo</a></span
+        >
+        <span>&middot; &copy; pureReaction</span>
+      </footer>
       <div id="overlay">
-        <div id="panel">
+        <div id="panel" role="dialog" aria-labelledby="resultsTitle">
           <h2 id="resultsTitle">Session &middot; 5 trials</h2>
           <div id="headline">- <span>ms avg</span></div>
           <div id="pb-line"></div>
           <div id="stats">
-            <div>
-              <span class="k">average</span><span class="v" id="avg">-</span>
-            </div>
-            <div>
-              <span class="k">median</span><span class="v" id="med">-</span>
-            </div>
             <div>
               <span class="k">fastest</span><span class="v" id="fast">-</span>
             </div>
             <div>
               <span class="k">slowest</span><span class="v" id="slow">-</span>
             </div>
+            <div>
+              <span class="k">median</span><span class="v" id="med">-</span>
+            </div>
+            <div>
+              <span class="k">spread</span><span class="v" id="spread">-</span>
+            </div>
           </div>
           <div id="bars"></div>
           <div id="bars-note" hidden></div>
-          <button id="reset">go again (r)</button>
+          <button id="reset" type="button">go again <kbd>r</kbd></button>
         </div>
-      </div>
-      <div id="footer">
-        <div>
-          developed by <a href="https://kryo.dev" target="_blank">kryo</a>
-        </div>
-        <div>&copy; 2026 pureReaction</div>
       </div>
     </div>
     <script>
@@ -493,7 +547,7 @@
       let stateBuffer = null;
       let stateView = null;
       const overlay = document.getElementById("overlay");
-      const avgEl = document.getElementById("avg");
+      const spreadEl = document.getElementById("spread");
       const medEl = document.getElementById("med");
       const fastEl = document.getElementById("fast");
       const slowEl = document.getElementById("slow");
@@ -503,16 +557,17 @@
       const barsNoteEl = document.getElementById("bars-note");
       const statusEl = document.getElementById("status");
       const resetBtn = document.getElementById("reset");
+      const restartBtn = document.getElementById("restart");
       const trialInput = document.getElementById("trial-count");
       const customError = document.getElementById("custom-error");
       const resultsTitle = document.getElementById("resultsTitle");
 
       const STATE_COLORS = [
         "#0040c0",
-        "#C80050",
+        "#ff1f44",
         "#00ff66",
         "#1c1f26",
-        "#7a0c2e",
+        "#7a0f21",
       ];
 
       const LS_KEY = "pureReaction.v1";
@@ -536,20 +591,34 @@
         } catch (_) {}
       }
 
-      function resizeCanvas() {
-        const w = window.innerWidth - 32;
-        const h = window.innerHeight - 270;
-        canvas.style.width = w + "px";
-        canvas.style.height = Math.max(h, 240) + "px";
+      const FONT = "Oxanium, system-ui, sans-serif";
+      const VERB = matchMedia("(pointer: coarse)").matches ? "tap" : "click";
+
+      function decodeB64(text) {
+        const b = atob(text);
+        const bytes = new Uint8Array(b.length);
+        for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
+        return bytes;
       }
-      window.addEventListener("resize", resizeCanvas);
-      resizeCanvas();
+
+      async function loadFont() {
+        try {
+          const bytes = self.__FONT_B64
+            ? decodeB64(self.__FONT_B64)
+            : new Uint8Array(
+                await (await fetch("fonts/oxanium.woff2")).arrayBuffer(),
+              );
+          const face = new FontFace("Oxanium", bytes, { weight: "400 700" });
+          document.fonts.add(await face.load());
+          return bytes;
+        } catch {
+          return null;
+        }
+      }
 
       async function loadWasm() {
         if (self.__WASM_B64) {
-          const b = atob(self.__WASM_B64);
-          const bytes = new Uint8Array(b.length);
-          for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
+          const bytes = decodeB64(self.__WASM_B64);
           const { instance } = await WebAssembly.instantiate(bytes, {});
           return instance;
         }
@@ -567,10 +636,11 @@
         }
       }
 
+      const fontPromise = loadFont();
       const wasmPromise = loadWasm();
 
       (async () => {
-        const wasm = await wasmPromise;
+        const [wasm, fontData] = await Promise.all([wasmPromise, fontPromise]);
         const exp = wasm.exports;
         let isLoaded = false;
         const rect = canvas.getBoundingClientRect();
@@ -587,6 +657,7 @@
             const rect = canvas.getBoundingClientRect();
             W = Math.floor(rect.width);
             H = Math.floor(rect.height);
+            if (!W || !H) return;
 
             if (useWorker) {
               worker.postMessage({
@@ -602,7 +673,6 @@
                 ctx.imageSmoothingEnabled = false;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.font = "24px monospace";
               }
               prevState = -1;
             }
@@ -621,7 +691,6 @@
 
         let useWorker = false;
         let ctx = null;
-        canvas.style.backgroundColor = STATE_COLORS[0];
 
         try {
           stateBuffer = new SharedArrayBuffer(8);
@@ -631,7 +700,7 @@
               ? URL.createObjectURL(
                   new Blob([self.__WORKER_SRC], { type: "text/javascript" }),
                 )
-              : "worker.js?v=2",
+              : "worker.js?v=4",
             { type: "module" },
           );
           worker.onmessage = (e) => {
@@ -642,6 +711,8 @@
                 trialPending = false;
                 recordTrial();
               }
+            } else if (e.data.type === "painted") {
+              canvas.style.background = "none";
             }
           };
           offscreen = canvas.transferControlToOffscreen();
@@ -652,6 +723,9 @@
               size: { W, H },
               stateBuffer,
               colors: STATE_COLORS,
+              font: FONT,
+              fontData,
+              verb: VERB,
             },
             [offscreen],
           );
@@ -672,9 +746,7 @@
           ctx.imageSmoothingEnabled = false;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.font = "24px monospace";
-          ctx.fillStyle = "#ffffff";
-          ctx.fillText("click to begin", W >> 1, H >> 1);
+          paint(ctx, W, H, 0, true, 0);
         }
 
         let prevState = -1;
@@ -741,7 +813,7 @@
 
         function showOverlay(a, m, f, s) {
           headlineEl.innerHTML = Math.round(a) + " <span>ms avg</span>";
-          avgEl.textContent = Math.round(a) + " ms";
+          spreadEl.textContent = Math.round(s) - Math.round(f) + " ms";
           medEl.textContent = Math.round(m) + " ms";
           fastEl.textContent = Math.round(f) + " ms";
           slowEl.textContent = Math.round(s) + " ms";
@@ -802,24 +874,25 @@
           }
 
           switch (s) {
-            case 3: {
+            case 3:
               ctx.fillStyle = "#9d7cff";
-              ctx.font = "40px monospace";
-              ctx.fillText(ms + " ms", W >> 1, H >> 1);
-              ctx.font = "20px monospace";
-              ctx.fillStyle = "#ffffff";
-              ctx.fillText("click for next trial", W >> 1, (H >> 1) + 40);
+              ctx.font = "700 80px " + FONT;
+              ctx.fillText(ms + " ms", W >> 1, (H >> 1) - 16);
+              ctx.fillStyle = "#c3c7cd";
+              ctx.font = "20px " + FONT;
+              ctx.fillText(VERB + " for next trial", W >> 1, (H >> 1) + 48);
               break;
-            }
             case 0:
-              ctx.font = "24px monospace";
-              ctx.fillStyle = "#ffffff";
-              ctx.fillText("click to begin", W >> 1, H >> 1);
-              break;
             case 4:
-              ctx.font = "24px monospace";
               ctx.fillStyle = "#ffffff";
-              ctx.fillText("too soon - click to retry", W >> 1, H >> 1);
+              ctx.font = "28px " + FONT;
+              ctx.fillText(
+                s === 0
+                  ? VERB + " to begin"
+                  : "too soon - " + VERB + " to retry",
+                W >> 1,
+                H >> 1,
+              );
               break;
           }
         }
@@ -875,7 +948,6 @@
             }
           }
 
-          canvas.classList.toggle("waiting", s === 1);
           const ms = Math.round(measuredMs());
           if (useWorker && stateView) {
             Atomics.store(stateView, 1, ms);
@@ -919,19 +991,15 @@
           trialPending = false;
           prevState = -1;
           hideOverlay();
-          canvas.classList.remove("waiting");
           exp.on_action(0);
           exp.reset();
           seedRng();
-          canvas.style.backgroundColor = STATE_COLORS[0];
           if (useWorker && stateView) {
             Atomics.store(stateView, 0, exp.get_state());
             Atomics.store(stateView, 1, 0);
           } else if (ctx) {
-            ctx.clearRect(0, 0, W, H);
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "24px monospace";
-            ctx.fillText("click to begin", W >> 1, H >> 1);
+            canvas.style.backgroundColor = STATE_COLORS[0];
+            paint(ctx, W, H, 0, true, 0);
           }
           updateResultsTitle();
           updateStatus();
@@ -1038,7 +1106,9 @@
           },
           { capture: true, passive: false },
         );
-        resetBtn.addEventListener("click", () => {
+        resetBtn.addEventListener("click", resetSession);
+        restartBtn.addEventListener("click", () => {
+          restartBtn.blur();
           resetSession();
         });
 
@@ -1103,7 +1173,6 @@
         });
 
         isLoaded = true;
-        document.getElementById("loading").classList.add("hidden");
 
         requestAnimationFrame(frame);
       })();

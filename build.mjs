@@ -4,6 +4,7 @@ import { transform } from "esbuild";
 const html = await readFile("index.html", "utf8");
 const workerSrc = await readFile("worker.js", "utf8");
 const wasm = await readFile("reaction.wasm");
+const font = await readFile("fonts/oxanium.woff2");
 
 const workerMin = (
   await transform(workerSrc, { loader: "js", minify: true })
@@ -24,6 +25,8 @@ const scriptMin = (
 const inject =
   "self.__WASM_B64=" +
   JSON.stringify(wasm.toString("base64")) +
+  ";self.__FONT_B64=" +
+  JSON.stringify(font.toString("base64")) +
   ";self.__WORKER_SRC=" +
   JSON.stringify(workerMin).replaceAll("</script", "<\\/script") +
   ";";

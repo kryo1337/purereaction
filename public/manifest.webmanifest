@@ -1,7 +1,7 @@
 {
   "name": "pureReaction",
   "short_name": "pureReaction",
-  "description": "Reaction time test and trainer",
+  "description": "reaction time tester",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
