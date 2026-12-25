@@ -177,20 +177,50 @@ describe("browser", { concurrency: true }, () => {
     const game = await open();
     t.after(game.close);
     const deadline = await game.arm();
-    await game.page.workers()[0].evaluate((green) => {
-      const poll = setInterval(() => {
-        if (self.__log.draws.at(-1).color !== green) return;
-        clearInterval(poll);
-        const until = performance.now() + 100;
-        while (performance.now() < until);
-      }, 1);
-    }, GREEN);
+    await game.stallAfterGreen(100);
     await game.pressAt(deadline + 300);
     await sleep(250);
     const { onsets, presses } = await game.log();
     const [{ fast }] = await game.sessions();
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
     assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+  });
+
+  test("worker: a press waits for the onset of a stalled worker", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    const deadline = await game.arm();
+    await game.stallAfterGreen(400);
+    await game.pressAt(deadline + 170);
+    await sleep(500);
+    const { onsets, presses } = await game.log();
+    const sessions = await game.sessions();
+    assert.equal(sessions.length, 1);
+    const [{ fast }] = sessions;
+    const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
+    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+    assert.equal(await game.shownMs(), Math.round(fast));
+  });
+
+  test("worker: a worker that stalls through a whole trial still ends it", async (t) => {
+    const game = await open({ trials: 2 });
+    t.after(game.close);
+    let deadline = await game.arm();
+    const wakes = deadline + 3000;
+    await game.stallWorker(deadline + 100, wakes);
+    await game.pressAt(deadline + 200);
+    await game.page.evaluate(() => window.__log.core.seed_rng(133n));
+    deadline = await game.arm();
+    assert.ok(deadline + 500 < wakes);
+    await game.pressAt(deadline + 200);
+    await sleep(wakes + 100 - Date.now());
+    const { draws } = await game.log();
+    assert.equal(draws.at(-1).color, TOO_SOON);
+    assert.equal(await game.status(), "trial 1/2");
+    deadline = await game.arm();
+    await game.pressAt(deadline + 200);
+    await sleep(100);
+    assert.equal((await game.sessions()).length, 1);
   });
 
   test("worker: a cancelled touch does not swallow the reaction", async (t) => {

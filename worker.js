@@ -153,7 +153,7 @@ function renderLoop(now) {
   }
   if (stateView) {
     const currentState = Atomics.load(stateView, 0);
-    const pageIsLate = currentState === 1 && lastState === 2 && !armed;
+    const pageIsLate = currentState === 1 && lastState === 2;
     if (currentState !== lastState && !pageIsLate) {
       if (currentState !== 1) {
         armed = false;
@@ -209,6 +209,7 @@ self.onmessage = (e) => {
     case "arm":
       deadlineAbs = msg.deadlineAbs;
       armed = true;
+      if (lastState === 2) lastState = -1;
       break;
     case "resize":
       W = msg.size.W;

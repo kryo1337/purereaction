@@ -753,7 +753,6 @@
         let isReady = false;
         let rebasePending = false;
         let trialPending = false;
-        let trialPendingSince = 0;
         const trials = [];
         let sessionOver = false;
         let trialGoal = parseInt(trialInput.value, 10) || 5;
@@ -936,7 +935,6 @@
           if (!sessionOver && s === 3 && from !== 3) {
             if ((useWorker || rebasePending) && readyAt === 0) {
               trialPending = true;
-              trialPendingSince = performance.now();
             } else {
               finishTrial();
             }
@@ -974,8 +972,6 @@
             exp.rebase_ready(now | 0);
             if (trialPending) finishTrial();
           }
-
-          if (trialPending && now - trialPendingSince > 150) finishTrial();
 
           exp.update(now | 0);
           syncState();

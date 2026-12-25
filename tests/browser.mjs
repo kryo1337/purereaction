@@ -199,6 +199,18 @@ export async function open({ isolated = true, trials = 1 } = {}) {
         from,
         until,
       }),
+    stallAfterGreen: (ms) =>
+      page.workers()[0].evaluate(
+        ([green, ms]) => {
+          const poll = setInterval(() => {
+            if (self.__log.draws.at(-1).color !== green) return;
+            clearInterval(poll);
+            const until = performance.now() + ms;
+            while (performance.now() < until);
+          }, 1);
+        },
+        [GREEN, ms],
+      ),
     async log() {
       const log = await page.evaluate(() => ({
         ...window.__log,
