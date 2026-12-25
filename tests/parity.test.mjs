@@ -15,15 +15,12 @@ const mask = 0xffffffffffffffffn;
 function same(zig, blood, trail) {
   assert.equal(blood.get_state(), zig.get_state(), trail());
   assert.equal(blood.get_last_reaction_ms(), zig.get_last_reaction_ms(), trail());
-  const wait = blood.get_ready_deadline_ms() - zig.get_ready_deadline_ms();
-  assert.ok(Math.abs(wait | 0) <= 1, trail());
-  return wait;
+  assert.equal(blood.get_ready_deadline_ms(), zig.get_ready_deadline_ms(), trail());
 }
 
 test("both cores wait equally long for the same seeds", async () => {
   const zig = await load("./reaction-zig.wasm");
   const blood = await load("../reaction.wasm");
-  let different = 0;
   for (let i = 0; i < 200000; i++) {
     const seed = (BigInt(i) * 0x9e3779b97f4a7c15n) & mask;
     for (const core of [zig, blood]) {
@@ -35,14 +32,13 @@ test("both cores wait equally long for the same seeds", async () => {
         core.on_action(1);
         core.update(1000);
       }
-      if (same(zig, blood, () => `seed ${seed}, round ${round}`)) different++;
+      same(zig, blood, () => `seed ${seed}, round ${round}`);
       for (const core of [zig, blood]) {
         core.on_action(1);
         core.update(1000);
       }
     }
   }
-  console.log(`${different} of 1000000 waits differ by 1 ms`);
 });
 
 test("both cores answer the same after every call of random games", async () => {
@@ -62,7 +58,7 @@ test("both cores answer the same after every call of random games", async () => 
       calls.push(`${name}(${args})`);
       assert.equal(blood[name](...args), zig[name](...args));
       reached.add(zig.get_state());
-      return same(zig, blood, () => calls.join(" "));
+      same(zig, blood, () => calls.join(" "));
     };
     same(zig, blood, () => "fresh");
     if (game % 10) call("seed_rng", (BigInt(game) * 0x9e3779b97f4a7c15n) & mask);
@@ -71,8 +67,6 @@ test("both cores answer the same after every call of random games", async () => 
       const pick = random(100);
       if (pick < 60) {
         now = now + random(400);
-        if (now === Math.min(...[zig, blood].map((core) => core.get_ready_deadline_ms() >>> 0)))
-          now++;
         call("update", now | 0);
       } else if (pick < 80) {
         call("on_action", random(3));
