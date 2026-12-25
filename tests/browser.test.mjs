@@ -154,17 +154,7 @@ describe("browser", { concurrency: true }, () => {
     const game = await open({ isolated: false });
     t.after(game.close);
     const deadline = await game.arm();
-    await game.page.evaluate(() => {
-      const canvas = document.getElementById("canvas");
-      new MutationObserver((_, observer) => {
-        if (canvas.style.backgroundColor !== "rgb(0, 255, 102)") return;
-        observer.disconnect();
-        setTimeout(() => {
-          const until = performance.now() + 250;
-          while (performance.now() < until);
-        });
-      }).observe(canvas, { attributeFilter: ["style"] });
-    });
+    await game.blockPageAfterGreen(250);
     await game.pressAt(deadline + 150);
     await sleep(300);
     const { onsets, presses } = await game.log();
@@ -221,6 +211,54 @@ describe("browser", { concurrency: true }, () => {
     await game.pressAt(deadline + 200);
     await sleep(100);
     assert.equal((await game.sessions()).length, 1);
+  });
+
+  for (const isolated of [true, false]) {
+    const path = isolated ? "worker" : "fallback";
+
+    test(`${path}: a second press before the page reacts is ignored`, async (t) => {
+      const game = await open({ isolated, trials: 2 });
+      t.after(game.close);
+      const deadline = await game.arm();
+      await (isolated
+        ? game.blockPage(deadline - 50, deadline + 350)
+        : game.blockPageAfterGreen(350));
+      await Promise.all([
+        game.pressAt(deadline + 150),
+        game.pressAt(deadline + 250),
+      ]);
+      await sleep(200);
+      assert.equal(await game.status(), "trial 1/2");
+      const { draws, onsets, presses } = await game.log();
+      assert.equal(draws.at(-1).color, "#1c1f26");
+      assert.equal(presses.length, 3);
+      const reactions = [game.origin + presses[1].timeStamp - onsets[0]];
+
+      const next = await game.arm();
+      await game.pressAt(next + 200);
+      await sleep(100);
+      const log = await game.log();
+      reactions.push(
+        game.origin + log.presses.at(-1).timeStamp - log.onsets.at(-1),
+      );
+      const [{ avg }] = await game.sessions();
+      const expected = (reactions[0] + reactions[1]) / 2;
+      assert.ok(Math.abs(avg - expected) < 0.05, `${avg}, ${expected}`);
+    });
+  }
+
+  test("worker: holding an ignored press does not start the next trial", async (t) => {
+    const game = await open({ trials: 2 });
+    t.after(game.close);
+    const deadline = await game.arm();
+    await game.stallAfterGreen(400);
+    await game.pressAt(deadline + 150);
+    await game.hold();
+    await sleep(500);
+    await game.drag();
+    await sleep(50);
+    assert.equal(await game.status(), "trial 1/2");
+    assert.equal(await game.state(), 3);
   });
 
   test("worker: a cancelled touch does not swallow the reaction", async (t) => {

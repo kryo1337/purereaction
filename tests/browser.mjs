@@ -148,18 +148,35 @@ export async function open({ isolated = true, trials = 1 } = {}) {
     button: "left",
     clickCount: 1,
   };
+  let drags = 0;
   const space = { key: " ", code: "Space", windowsVirtualKeyCode: 32 };
 
   const press = async (key = false, time) => {
     const timestamp = time && time / 1000;
-    if (key) {
-      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", timestamp, ...space });
-      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...space });
-    } else {
-      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", timestamp, ...mouse });
-      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...mouse });
-    }
+    await Promise.all(
+      key
+        ? [
+            cdp.send("Input.dispatchKeyEvent", { type: "keyDown", timestamp, ...space }),
+            cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...space }),
+          ]
+        : [
+            cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", timestamp, ...mouse }),
+            cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...mouse }),
+          ],
+    );
   };
+
+  const drag = () =>
+    cdp.send("Input.dispatchMouseEvent", {
+      ...mouse,
+      type: "mouseMoved",
+      x: mouse.x + ++drags,
+      buttons: 1,
+      force: 0.5,
+    });
+
+  const hold = () =>
+    cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...mouse });
 
   const touch = (type) =>
     cdp.send("Input.dispatchTouchEvent", {
@@ -169,6 +186,8 @@ export async function open({ isolated = true, trials = 1 } = {}) {
 
   return {
     page,
+    hold,
+    drag,
     touch,
     errors,
     origin,
@@ -194,6 +213,18 @@ export async function open({ isolated = true, trials = 1 } = {}) {
         },
         [from, until],
       ),
+    blockPageAfterGreen: (ms) =>
+      page.evaluate((ms) => {
+        const canvas = document.getElementById("canvas");
+        new MutationObserver((_, observer) => {
+          if (canvas.style.backgroundColor !== "rgb(0, 255, 102)") return;
+          observer.disconnect();
+          setTimeout(() => {
+            const until = performance.now() + ms;
+            while (performance.now() < until);
+          });
+        }).observe(canvas, { attributeFilter: ["style"] });
+      }, ms),
     stallWorker: (from, until) =>
       page.workers()[0].evaluate((stall) => (self.__stall = stall), {
         from,

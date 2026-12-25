@@ -706,8 +706,8 @@
           worker.onmessage = (e) => {
             if (e.data.type === "onset") {
               readyAt = e.data.abs - performance.timeOrigin;
-              isReady = true;
               if (trialPending) finishTrial();
+              else isReady = true;
             } else if (e.data.type === "painted") {
               canvas.style.background = "none";
             }
@@ -1006,7 +1006,7 @@
           updateStatus();
         };
         const press = (ts) => {
-          if (!isLoaded || sessionOver || pointerDown) return;
+          if (!isLoaded || sessionOver || pointerDown || trialPending) return;
 
           if (exp.get_state() === 0) {
             const validated = validateTrials();
