@@ -9,9 +9,9 @@ let colors = [];
 let armed = false;
 let deadlineAbs = 0;
 let lastFrame = 0;
-let onset = 0;
+const CLOCK_STEP = 1;
 let trial = 0;
-let greenTrial = 0;
+let green = null;
 
 let textIdle = null;
 let textMeasured = null;
@@ -138,21 +138,23 @@ function render(state, ms) {
   }
 }
 
-function nextRefresh(now) {
+function greenDrawn(now) {
+  const drawnAt = performance.now();
   const interval = now - lastFrame;
-  if (interval <= 0) return Infinity;
-  const frames = Math.ceil((performance.now() - now) / interval);
-  return now + interval * Math.max(1, frames);
+  const frames = 1 + Math.max(0, Math.floor((drawnAt - now) / interval));
+  const refresh = interval > 0 ? now + interval * frames : Infinity;
+  green = { trial, drawnAt, refresh };
 }
 
 function renderLoop(now) {
-  if (onset) {
+  if (green && now > green.drawnAt) {
+    const onTime = now <= green.refresh + CLOCK_STEP;
     self.postMessage({
       type: "onset",
-      trial: greenTrial,
-      abs: performance.timeOrigin + Math.min(now, onset),
+      trial: green.trial,
+      abs: performance.timeOrigin + (onTime ? now : green.refresh),
     });
-    onset = 0;
+    green = null;
   }
   if (stateView) {
     const currentState = Atomics.load(stateView, 0);
@@ -164,8 +166,7 @@ function renderLoop(now) {
       const ms = Atomics.load(stateView, 1);
       render(currentState, ms);
       if (currentState === 2 && lastState !== 2) {
-        onset = nextRefresh(now);
-        greenTrial = trial;
+        greenDrawn(now);
       }
       lastState = currentState;
     } else if (
@@ -176,8 +177,7 @@ function renderLoop(now) {
       armed = false;
       render(2, 0);
       lastState = 2;
-      onset = nextRefresh(now);
-      greenTrial = trial;
+      greenDrawn(now);
     }
   }
   lastFrame = now;

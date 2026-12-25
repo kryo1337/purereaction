@@ -11,20 +11,30 @@ const ISOLATED = {
 };
 
 export const GREEN = "#00ff66";
+export const REFRESH = 1000 / 60;
 
 function probeWorker() {
   const log = (self.__log = { draws: [], onsets: [], reported: [] });
   const raf = self.requestAnimationFrame.bind(self);
-  const REFRESH = 1000 / 60;
   let frame = 0;
+  let drawnAt = Infinity;
   self.requestAnimationFrame = (callback) =>
     raf((now) => {
       const stall = self.__stall;
       if (stall && performance.timeOrigin + now >= stall.from) {
         self.__stall = null;
-        while (performance.timeOrigin + performance.now() < stall.until);
+        const midRefresh = () =>
+          Math.abs(((performance.now() - now) % stall.refresh) - stall.refresh / 2) < 4;
+        while (
+          performance.timeOrigin + performance.now() < stall.until ||
+          !midRefresh()
+        );
       }
       frame = performance.timeOrigin + now;
+      if (frame > drawnAt) {
+        drawnAt = Infinity;
+        log.onsets.push(frame);
+      }
       callback(now);
     });
   const context = OffscreenCanvasRenderingContext2D.prototype;
@@ -33,8 +43,7 @@ function probeWorker() {
     fillRect.apply(this, args);
     const at = performance.timeOrigin + performance.now();
     log.draws.push({ color: this.fillStyle, frame, at });
-    if (this.fillStyle === "#00ff66")
-      log.onsets.push(frame + REFRESH * Math.ceil((at - frame) / REFRESH));
+    if (this.fillStyle === "#00ff66") drawnAt = at;
   };
   const postMessage = self.postMessage.bind(self);
   self.postMessage = (message) => {
@@ -87,7 +96,7 @@ function probePage(workerProbe) {
   if (!crossOriginIsolated) {
     const raf = window.requestAnimationFrame.bind(window);
     let color = "";
-    let green = false;
+    let drawnAt = Infinity;
     const hex = (rgb) =>
       "#" +
       rgb
@@ -96,21 +105,28 @@ function probePage(workerProbe) {
         .join("");
     window.requestAnimationFrame = (callback) =>
       raf((now) => {
+        const stall = window.__stall;
+        if (stall && performance.timeOrigin + now >= stall.from) {
+          window.__stall = null;
+          const midRefresh = () =>
+            Math.abs(((performance.now() - now) % stall.refresh) - stall.refresh / 2) < 4;
+          while (
+            performance.timeOrigin + performance.now() < stall.until ||
+            !midRefresh()
+          );
+        }
         const frame = performance.timeOrigin + now;
-        if (green) {
-          green = false;
+        if (frame > drawnAt) {
+          drawnAt = Infinity;
           log.onsets.push(frame);
         }
-        callback(now);
+        callback(window.__runTimeFrames ? performance.now() : now);
         const shown = document.getElementById("canvas").style.backgroundColor;
         if (shown !== color) {
           color = shown;
-          green = hex(shown) === "#00ff66";
-          log.draws.push({
-            color: hex(shown),
-            frame,
-            at: performance.timeOrigin + performance.now(),
-          });
+          const at = performance.timeOrigin + performance.now();
+          log.draws.push({ color: hex(shown), frame, at });
+          if (hex(shown) === "#00ff66") drawnAt = at;
         }
       });
   }
@@ -225,11 +241,13 @@ export async function open({ isolated = true, trials = 1 } = {}) {
           });
         }).observe(canvas, { attributeFilter: ["style"] });
       }, ms),
-    stallWorker: (from, until) =>
-      page.workers()[0].evaluate((stall) => (self.__stall = stall), {
-        from,
-        until,
-      }),
+    stallFrame: (from, until) =>
+      (page.workers()[0] ?? page).evaluate(
+        (stall) => {
+          self.__stall = stall;
+        },
+        { from, until, refresh: REFRESH },
+      ),
     stallAfterGreen: (ms) =>
       page.workers()[0].evaluate(
         ([green, ms]) => {

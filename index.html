@@ -753,7 +753,9 @@
         let readyAt = 0;
         let clickedAt = 0;
         let isReady = false;
-        let rebasePending = false;
+        const CLOCK_STEP = 1;
+        let lastFrame = 0;
+        let green = null;
         let trialPending = false;
         const trials = [];
         let sessionOver = false;
@@ -910,7 +912,7 @@
           }
         }
 
-        function syncState() {
+        function syncState(now) {
           const s = exp.get_state();
           if (s === prevState) return;
           const from = prevState;
@@ -931,13 +933,12 @@
             }
           } else if (s === 2) {
             isReady = true;
-            rebasePending = !useWorker;
           } else if (from === 2) {
             isReady = false;
           }
 
           if (!sessionOver && s === 3 && from !== 3) {
-            if ((useWorker || rebasePending) && readyAt === 0) {
+            if ((useWorker || green) && readyAt === 0) {
               trialPending = true;
             } else {
               finishTrial();
@@ -945,6 +946,15 @@
             return;
           }
           show(s);
+          if (s === 2 && !useWorker) greenDrawn(now);
+        }
+
+        function greenDrawn(now) {
+          const drawnAt = performance.now();
+          const interval = now - lastFrame;
+          const frames = 1 + Math.max(0, Math.floor((drawnAt - now) / interval));
+          const refresh = interval > 0 ? now + interval * frames : Infinity;
+          green = { drawnAt, refresh };
         }
 
         function finishTrial() {
@@ -970,16 +980,18 @@
         }
 
         function frame(now) {
-          if (rebasePending) {
-            rebasePending = false;
-            readyAt = now;
-            exp.rebase_ready(now | 0);
+          if (green && now > green.drawnAt) {
+            const onTime = now <= green.refresh + CLOCK_STEP;
+            readyAt = onTime ? now : green.refresh;
+            green = null;
+            exp.rebase_ready(readyAt | 0);
             if (trialPending) finishTrial();
           }
 
           exp.update(now | 0);
-          syncState();
+          syncState(now);
 
+          lastFrame = now;
           requestAnimationFrame(frame);
         }
 
@@ -993,7 +1005,7 @@
           clickedAt = 0;
           readyAt = 0;
           isReady = false;
-          rebasePending = false;
+          green = null;
           trialPending = false;
           prevState = -1;
           hideOverlay();
@@ -1128,7 +1140,7 @@
             clickedAt = 0;
             readyAt = 0;
             isReady = false;
-            rebasePending = false;
+            green = null;
             trialPending = false;
             exp.on_action(0);
             exp.reset();
