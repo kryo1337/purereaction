@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -151,10 +152,10 @@ export async function open({ isolated = true, trials = 1 } = {}) {
   page.on("pageerror", (error) => errors.push(error));
   await page.addInitScript(probePage, `(${probeWorker})();`);
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.waitForFunction(() => window.__log.core);
+  await page.waitForFunction(() => document.getElementById("status").textContent);
+  if (isolated && !page.workers().length) await page.waitForEvent("worker");
   await page.fill("#trial-count", String(trials));
   await page.evaluate(() => document.activeElement.blur());
-  await sleep(300);
   const cdp = await page.context().newCDPSession(page);
   const origin = await page.evaluate(() => performance.timeOrigin);
   const box = await page.locator("#canvas").boundingBox();
@@ -201,6 +202,7 @@ export async function open({ isolated = true, trials = 1 } = {}) {
     press,
     async arm(key) {
       await press(key);
+      assert.equal(await this.state(), 1, "the press did not start a trial");
       return this.deadline();
     },
     async deadline() {

@@ -36,7 +36,7 @@ describe("browser", { concurrency: true }, () => {
         assert.ok(onset >= deadline);
         assert.ok(recorded > 100, `recorded ${recorded}`);
         assert.ok(
-          Math.abs(recorded - (press - onset)) < 0.05,
+          Math.abs(recorded - (press - onset)) < 0.01,
           `recorded ${recorded}, press - onset ${press - onset}`,
         );
         await game.page.keyboard.press("r");
@@ -81,7 +81,7 @@ describe("browser", { concurrency: true }, () => {
     );
     const [{ fast }] = await game.sessions();
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
-    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
   });
 
   test("worker: a press that waits for a blocked page shows the recorded time", async (t) => {
@@ -94,7 +94,7 @@ describe("browser", { concurrency: true }, () => {
     const { onsets, presses } = await game.log();
     const [{ fast }] = await game.sessions();
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
-    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
     assert.equal(await game.shownMs(), Math.round(fast));
   });
 
@@ -152,7 +152,7 @@ describe("browser", { concurrency: true }, () => {
     }
     const [{ avg }] = await game.sessions();
     const expected = (reactions[0] + reactions[1]) / 2;
-    assert.ok(Math.abs(avg - expected) < 0.05, `${avg}, ${expected}`);
+    assert.ok(Math.abs(avg - expected) < 0.01, `${avg}, ${expected}`);
   });
 
   test("fallback: the onset is the next frame even if the page is busy after green", async (t) => {
@@ -165,7 +165,7 @@ describe("browser", { concurrency: true }, () => {
     const { onsets, presses } = await game.log();
     const [{ fast }] = await game.sessions();
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
-    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
   });
 
   test("fallback: a page busy after green does not move an onset stamped when the frame runs", async (t) => {
@@ -202,9 +202,25 @@ describe("browser", { concurrency: true }, () => {
       assert.ok(drawn.at - drawn.frame > REFRESH);
       const [{ fast }] = await game.sessions();
       const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
-      assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+      assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
     });
   }
+
+  test("worker: the onset is the next real frame after a hitch", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    const deadline = await game.arm();
+    await game.blockPage(deadline - 60, deadline + 60);
+    await game.stallFrame(deadline - 60, deadline + 20);
+    await game.pressAt(deadline + 200);
+    await sleep(100);
+    const { draws, onsets, presses } = await game.log();
+    const drawn = draws.find(({ color }) => color === GREEN);
+    assert.ok(drawn.frame >= deadline);
+    const [{ fast }] = await game.sessions();
+    const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
+  });
 
   test("worker: the onset does not wait for a stalled worker", async (t) => {
     const game = await open();
@@ -217,7 +233,7 @@ describe("browser", { concurrency: true }, () => {
     const [{ fast }] = await game.sessions();
     const reaction =
       game.origin + log.presses.at(-1).timeStamp - modelledOnset(log);
-    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
   });
 
   test("worker: a press waits for the onset of a stalled worker", async (t) => {
@@ -233,7 +249,7 @@ describe("browser", { concurrency: true }, () => {
     const [{ fast }] = sessions;
     const reaction =
       game.origin + log.presses.at(-1).timeStamp - modelledOnset(log);
-    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
     assert.equal(await game.shownMs(), Math.round(fast));
   });
 
@@ -288,7 +304,7 @@ describe("browser", { concurrency: true }, () => {
       );
       const [{ avg }] = await game.sessions();
       const expected = (reactions[0] + reactions[1]) / 2;
-      assert.ok(Math.abs(avg - expected) < 0.05, `${avg}, ${expected}`);
+      assert.ok(Math.abs(avg - expected) < 0.01, `${avg}, ${expected}`);
     });
   }
 
@@ -320,7 +336,7 @@ describe("browser", { concurrency: true }, () => {
     let reaction =
       game.origin + log.presses.at(-1).timeStamp - modelledOnset(log);
     assert.ok(
-      Math.abs(sessions[0].fast - reaction) < 0.05,
+      Math.abs(sessions[0].fast - reaction) < 0.01,
       `${sessions[0].fast}, ${reaction}`,
     );
 
@@ -334,7 +350,7 @@ describe("browser", { concurrency: true }, () => {
     assert.equal(sessions.length, 2);
     reaction = game.origin + log.presses.at(-1).timeStamp - log.onsets.at(-1);
     assert.ok(
-      Math.abs(sessions[1].fast - reaction) < 0.05,
+      Math.abs(sessions[1].fast - reaction) < 0.01,
       `${sessions[1].fast}, ${reaction}`,
     );
   });
@@ -367,7 +383,7 @@ describe("browser", { concurrency: true }, () => {
     const [session] = await game.sessions();
     const reaction = game.origin + presses[1].timeStamp - onsets[0];
     assert.ok(session, "the reaction was not recorded");
-    assert.ok(Math.abs(session.fast - reaction) < 0.05);
+    assert.ok(Math.abs(session.fast - reaction) < 0.01);
   });
 
   for (const [other, interrupt] of [
