@@ -33,6 +33,27 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Core tests
+        run: node --test tests/wasm.test.mjs tests/parity.test.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.deploy_only != true
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and test
+        run: sh scripts/check.sh
+
   docker:
     runs-on: ubuntu-latest
     if: github.event_name != 'workflow_dispatch' || inputs.deploy_only != true
