@@ -41,7 +41,7 @@ async function play(seeds) {
     await game.pressAt(deadline + 150 + Math.random() * 100);
     await sleep(100);
   }
-  const { presses, arms, longTasks, draws, onsets } = await game.log();
+  const { presses, arms, longTasks, draws, reported } = await game.log();
   const status = await game.status();
   await game.close();
 
@@ -49,16 +49,16 @@ async function play(seeds) {
   const reactions = presses.filter((_, i) => i % 2 === 1);
   if (
     !status.startsWith(`trial ${trials}/`) ||
-    [arms, greens, onsets, reactions].some(({ length }) => length !== trials)
+    [arms, greens, reported, reactions].some(({ length }) => length !== trials)
   )
     throw new Error(
-      `${status}: ${arms.length} arms, ${greens.length} greens, ${onsets.length} onsets, ${reactions.length} reactions`,
+      `${status}: ${arms.length} arms, ${greens.length} greens, ${reported.length} reported, ${reactions.length} reactions`,
     );
   return {
     pressDelay: reactions.map(({ at, timeStamp }) => at - timeStamp),
     greenAfterDeadline: greens.map(({ at }, i) => at - arms[i].deadline),
-    greenFrameToOnset: onsets.map((onset, i) => onset - greens[i].frame),
-    greenDrawToOnset: onsets.map((onset, i) => onset - greens[i].at),
+    greenFrameToOnset: reported.map((onset, i) => onset - greens[i].frame),
+    greenDrawToOnset: reported.map((onset, i) => onset - greens[i].at),
     longTasks: longTasks.filter(({ startTime, duration }) =>
       arms.some(
         ({ at }, i) =>

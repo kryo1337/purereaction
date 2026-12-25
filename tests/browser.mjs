@@ -13,10 +13,10 @@ const ISOLATED = {
 export const GREEN = "#00ff66";
 
 function probeWorker() {
-  const log = (self.__log = { draws: [], onsets: [] });
+  const log = (self.__log = { draws: [], onsets: [], reported: [] });
   const raf = self.requestAnimationFrame.bind(self);
+  const REFRESH = 1000 / 60;
   let frame = 0;
-  let green = false;
   self.requestAnimationFrame = (callback) =>
     raf((now) => {
       const stall = self.__stall;
@@ -25,22 +25,21 @@ function probeWorker() {
         while (performance.timeOrigin + performance.now() < stall.until);
       }
       frame = performance.timeOrigin + now;
-      if (green) {
-        green = false;
-        log.onsets.push(frame);
-      }
       callback(now);
     });
   const context = OffscreenCanvasRenderingContext2D.prototype;
   const fillRect = context.fillRect;
   context.fillRect = function (...args) {
     fillRect.apply(this, args);
-    log.draws.push({
-      color: this.fillStyle,
-      frame,
-      at: performance.timeOrigin + performance.now(),
-    });
-    green = this.fillStyle === "#00ff66";
+    const at = performance.timeOrigin + performance.now();
+    log.draws.push({ color: this.fillStyle, frame, at });
+    if (this.fillStyle === "#00ff66")
+      log.onsets.push(frame + REFRESH * Math.ceil((at - frame) / REFRESH));
+  };
+  const postMessage = self.postMessage.bind(self);
+  self.postMessage = (message) => {
+    if (message.type === "onset") log.reported.push(message.abs);
+    postMessage(message);
   };
 }
 

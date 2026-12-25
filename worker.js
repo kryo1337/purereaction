@@ -8,7 +8,8 @@ let lastState = -1;
 let colors = [];
 let armed = false;
 let deadlineAbs = 0;
-let reportOnset = false;
+let lastFrame = 0;
+let onset = 0;
 
 let textIdle = null;
 let textMeasured = null;
@@ -135,10 +136,20 @@ function render(state, ms) {
   }
 }
 
+function nextRefresh(now) {
+  const interval = now - lastFrame;
+  if (interval <= 0) return Infinity;
+  const frames = Math.ceil((performance.now() - now) / interval);
+  return now + interval * Math.max(1, frames);
+}
+
 function renderLoop(now) {
-  if (reportOnset) {
-    reportOnset = false;
-    self.postMessage({ type: "onset", abs: performance.timeOrigin + now });
+  if (onset) {
+    self.postMessage({
+      type: "onset",
+      abs: performance.timeOrigin + Math.min(now, onset),
+    });
+    onset = 0;
   }
   if (stateView) {
     const currentState = Atomics.load(stateView, 0);
@@ -150,7 +161,7 @@ function renderLoop(now) {
       const ms = Atomics.load(stateView, 1);
       render(currentState, ms);
       if (currentState === 2 && lastState !== 2) {
-        reportOnset = true;
+        onset = nextRefresh(now);
       }
       lastState = currentState;
     } else if (
@@ -161,9 +172,10 @@ function renderLoop(now) {
       armed = false;
       render(2, 0);
       lastState = 2;
-      reportOnset = true;
+      onset = nextRefresh(now);
     }
   }
+  lastFrame = now;
   requestAnimationFrame(renderLoop);
 }
 

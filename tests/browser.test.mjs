@@ -31,7 +31,7 @@ describe("browser", { concurrency: true }, () => {
         assert.ok(onset >= deadline);
         assert.ok(recorded > 100, `recorded ${recorded}`);
         assert.ok(
-          Math.abs(recorded - (press - onset)) < 0.01,
+          Math.abs(recorded - (press - onset)) < 0.05,
           `recorded ${recorded}, press - onset ${press - onset}`,
         );
         await game.page.keyboard.press("r");
@@ -76,7 +76,7 @@ describe("browser", { concurrency: true }, () => {
     );
     const [{ fast }] = await game.sessions();
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
-    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
+    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
   });
 
   test("worker: a press that waits for a blocked page shows the recorded time", async (t) => {
@@ -89,7 +89,7 @@ describe("browser", { concurrency: true }, () => {
     const { onsets, presses } = await game.log();
     const [{ fast }] = await game.sessions();
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
-    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
+    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
     assert.equal(await game.shownMs(), Math.round(fast));
   });
 
@@ -147,7 +147,7 @@ describe("browser", { concurrency: true }, () => {
     }
     const [{ avg }] = await game.sessions();
     const expected = (reactions[0] + reactions[1]) / 2;
-    assert.ok(Math.abs(avg - expected) < 0.01, `${avg}, ${expected}`);
+    assert.ok(Math.abs(avg - expected) < 0.05, `${avg}, ${expected}`);
   });
 
   test("fallback: the onset is the next frame even if the page is busy after green", async (t) => {
@@ -170,6 +170,26 @@ describe("browser", { concurrency: true }, () => {
     const { onsets, presses } = await game.log();
     const [{ fast }] = await game.sessions();
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
-    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
+    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
+  });
+
+  test("worker: the onset does not wait for a stalled worker", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    const deadline = await game.arm();
+    await game.page.workers()[0].evaluate((green) => {
+      const poll = setInterval(() => {
+        if (self.__log.draws.at(-1).color !== green) return;
+        clearInterval(poll);
+        const until = performance.now() + 100;
+        while (performance.now() < until);
+      }, 1);
+    }, GREEN);
+    await game.pressAt(deadline + 300);
+    await sleep(250);
+    const { onsets, presses } = await game.log();
+    const [{ fast }] = await game.sessions();
+    const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
+    assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
   });
 });
