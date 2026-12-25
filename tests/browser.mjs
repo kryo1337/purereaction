@@ -89,6 +89,12 @@ function probePage(workerProbe) {
     const raf = window.requestAnimationFrame.bind(window);
     let color = "";
     let green = false;
+    const hex = (rgb) =>
+      "#" +
+      rgb
+        .match(/\d+/g)
+        .map((part) => (+part).toString(16).padStart(2, "0"))
+        .join("");
     window.requestAnimationFrame = (callback) =>
       raf((now) => {
         const frame = performance.timeOrigin + now;
@@ -100,9 +106,9 @@ function probePage(workerProbe) {
         const shown = document.getElementById("canvas").style.backgroundColor;
         if (shown !== color) {
           color = shown;
-          green = shown === "rgb(0, 255, 102)";
+          green = hex(shown) === "#00ff66";
           log.draws.push({
-            color: green ? "#00ff66" : shown,
+            color: hex(shown),
             frame,
             at: performance.timeOrigin + performance.now(),
           });
@@ -145,12 +151,13 @@ export async function open({ isolated = true, trials = 1 } = {}) {
   };
   const space = { key: " ", code: "Space", windowsVirtualKeyCode: 32 };
 
-  const press = async (key = false) => {
+  const press = async (key = false, time = Date.now()) => {
+    const timestamp = time / 1000;
     if (key) {
-      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", ...space });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", timestamp, ...space });
       await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...space });
     } else {
-      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...mouse });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", timestamp, ...mouse });
       await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...mouse });
     }
   };

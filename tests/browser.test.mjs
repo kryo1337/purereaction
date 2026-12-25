@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { open, GREEN } from "./browser.mjs";
 
+const TOO_SOON = "#7a0f21";
+
 const FALSE_START = 4;
 
 describe("browser", { concurrency: true }, () => {
@@ -90,4 +92,38 @@ describe("browser", { concurrency: true }, () => {
     assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
     assert.equal(await game.shownMs(), Math.round(fast));
   });
+
+  for (const isolated of [true, false]) {
+    const path = isolated ? "worker" : "fallback";
+
+    test(`${path}: a press after the deadline but before green is a false start`, async (t) => {
+      const game = await open({ isolated });
+      t.after(game.close);
+      const falseStart = async () => {
+        const { draws } = await game.log();
+        assert.equal(draws.at(-1).color, TOO_SOON);
+        assert.equal(await game.status(), "trial 0/1");
+        assert.deepEqual(await game.sessions(), []);
+      };
+
+      let deadline = await game.arm();
+      const late = [deadline - 20, deadline + 100];
+      await (isolated ? game.stallWorker : game.blockPage)(...late);
+      await game.pressAt(deadline + 50);
+      await sleep(300);
+      await falseStart();
+
+      deadline = await game.arm();
+      await sleep(deadline + 100 - Date.now());
+      const onset = (await game.log()).onsets.at(-1);
+      await game.press(false, onset - 3);
+      await sleep(200);
+      await falseStart();
+
+      deadline = await game.arm();
+      await game.pressAt(deadline + 200);
+      await sleep(250);
+      assert.equal((await game.sessions()).length, 1);
+    });
+  }
 });

@@ -950,8 +950,12 @@
 
         function finishTrial() {
           trialPending = false;
-          recordTrial();
-          show(3);
+          if (readyAt === 0 || clickedAt < readyAt) {
+            show(4);
+          } else {
+            recordTrial();
+            show(3);
+          }
         }
 
         function show(s) {
