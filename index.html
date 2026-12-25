@@ -923,14 +923,6 @@
             clickedAt = 0;
             readyAt = 0;
             isReady = false;
-            if (useWorker) {
-              worker.postMessage({
-                type: "arm",
-                trial,
-                deadlineAbs:
-                  performance.timeOrigin + (exp.get_ready_deadline_ms() >>> 0),
-              });
-            }
           } else if (s === 2) {
             isReady = true;
           } else if (from === 2) {
@@ -946,6 +938,14 @@
             return;
           }
           show(s);
+          if (s === 1 && useWorker) {
+            worker.postMessage({
+              type: "arm",
+              trial,
+              deadlineAbs:
+                performance.timeOrigin + (exp.get_ready_deadline_ms() >>> 0),
+            });
+          }
           if (s === 2 && !useWorker) greenDrawn(now);
         }
 
