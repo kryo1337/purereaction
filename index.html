@@ -928,7 +928,7 @@
                 type: "arm",
                 trial,
                 deadlineAbs:
-                  performance.timeOrigin + exp.get_ready_deadline_ms(),
+                  performance.timeOrigin + (exp.get_ready_deadline_ms() >>> 0),
               });
             }
           } else if (s === 2) {
