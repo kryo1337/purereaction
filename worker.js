@@ -142,7 +142,8 @@ function renderLoop(now) {
   }
   if (stateView) {
     const currentState = Atomics.load(stateView, 0);
-    if (currentState !== lastState) {
+    const pageIsLate = currentState === 1 && lastState === 2 && !armed;
+    if (currentState !== lastState && !pageIsLate) {
       if (currentState !== 1) {
         armed = false;
       }

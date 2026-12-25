@@ -169,6 +169,21 @@ export async function open({ isolated = true, trials = 1 } = {}) {
       await sleep(time - Date.now());
       await press(key);
     },
+    blockPage: (from, until) =>
+      page.evaluate(
+        ([from, until]) => {
+          const now = () => performance.timeOrigin + performance.now();
+          setTimeout(() => {
+            while (now() < until);
+          }, from - now());
+        },
+        [from, until],
+      ),
+    stallWorker: (from, until) =>
+      page.workers()[0].evaluate((stall) => (self.__stall = stall), {
+        from,
+        until,
+      }),
     async log() {
       const log = await page.evaluate(() => ({ ...window.__log, core: null }));
       const worker = page.workers()[0];

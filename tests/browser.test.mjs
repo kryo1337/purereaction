@@ -58,4 +58,22 @@ describe("browser", { concurrency: true }, () => {
       assert.deepEqual(game.errors, []);
     });
   }
+
+  test("worker: green stays on while the page is blocked", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    const deadline = await game.arm();
+    await game.blockPage(deadline - 50, deadline + 150);
+    await game.pressAt(deadline + 300);
+    await sleep(250);
+    const { draws, onsets, presses } = await game.log();
+    const green = draws.findIndex(({ color }) => color === GREEN);
+    assert.deepEqual(
+      draws.slice(green).map(({ color }) => color),
+      [GREEN, "#1c1f26"],
+    );
+    const [{ fast }] = await game.sessions();
+    const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
+  });
 });

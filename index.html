@@ -700,7 +700,7 @@
               ? URL.createObjectURL(
                   new Blob([self.__WORKER_SRC], { type: "text/javascript" }),
                 )
-              : "worker.js?v=4",
+              : "worker.js?v=5",
             { type: "module" },
           );
           worker.onmessage = (e) => {
