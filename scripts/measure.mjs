@@ -1,8 +1,25 @@
+import { readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { open, GREEN } from "../tests/browser.mjs";
 
 const trials = Number(process.argv[2] ?? 200);
 const runs = Number(process.argv[3] ?? 3);
+const browsers = Number(process.argv[4] ?? 4);
+
+const { instance } = await WebAssembly.instantiate(
+  await readFile(new URL("../reaction.wasm", import.meta.url)),
+  {},
+);
+const core = instance.exports;
+const seeds = [];
+for (let seed = 1n; seeds.length < trials; seed += 0x9e3779b97f4a7c15n) {
+  core.reset();
+  core.seed_rng(BigInt.asUintN(64, seed));
+  core.on_action(1);
+  core.update(1000);
+  if (core.get_ready_deadline_ms() < 2600)
+    seeds.push(String(BigInt.asUintN(64, seed)));
+}
 
 function summary(values) {
   const sorted = values.toSorted((a, b) => a - b);
@@ -10,14 +27,19 @@ function summary(values) {
   return { min: at(0), median: at(0.5), p95: at(0.95), max: at(1) };
 }
 
-async function run() {
+async function play(seeds) {
+  const trials = seeds.length;
   const game = await open({ trials: trials + 1 });
   if (!(await game.page.evaluate(() => crossOriginIsolated)))
     throw new Error("not cross-origin isolated");
-  for (let trial = 0; trial < trials; trial++) {
+  for (const seed of seeds) {
+    await game.page.evaluate(
+      (seed) => window.__log.core.seed_rng(BigInt(seed)),
+      seed,
+    );
     const deadline = await game.arm();
-    await game.pressAt(deadline + 200 + Math.random() * 100);
-    await sleep(200);
+    await game.pressAt(deadline + 150 + Math.random() * 100);
+    await sleep(100);
   }
   const { presses, arms, longTasks, draws, onsets } = await game.log();
   const status = await game.status();
@@ -33,17 +55,33 @@ async function run() {
       `${status}: ${arms.length} arms, ${greens.length} greens, ${onsets.length} onsets, ${reactions.length} reactions`,
     );
   return {
-    trials,
-    pressDelay: summary(reactions.map(({ at, timeStamp }) => at - timeStamp)),
-    greenAfterDeadline: summary(greens.map(({ at }, i) => at - arms[i].deadline)),
-    greenFrameToOnset: summary(onsets.map((onset, i) => onset - greens[i].frame)),
-    greenDrawToOnset: summary(onsets.map((onset, i) => onset - greens[i].at)),
+    pressDelay: reactions.map(({ at, timeStamp }) => at - timeStamp),
+    greenAfterDeadline: greens.map(({ at }, i) => at - arms[i].deadline),
+    greenFrameToOnset: onsets.map((onset, i) => onset - greens[i].frame),
+    greenDrawToOnset: onsets.map((onset, i) => onset - greens[i].at),
     longTasks: longTasks.filter(({ startTime, duration }) =>
       arms.some(
         ({ at }, i) =>
           startTime < reactions[i].at && startTime + duration > at,
       ),
     ),
+  };
+}
+
+async function run() {
+  const games = await Promise.all(
+    Array.from({ length: browsers }, (_, n) =>
+      play(seeds.filter((_, i) => i % browsers === n)),
+    ),
+  );
+  const all = (metric) => games.flatMap((game) => game[metric]);
+  return {
+    trials: all("pressDelay").length,
+    pressDelay: summary(all("pressDelay")),
+    greenAfterDeadline: summary(all("greenAfterDeadline")),
+    greenFrameToOnset: summary(all("greenFrameToOnset")),
+    greenDrawToOnset: summary(all("greenDrawToOnset")),
+    longTasks: all("longTasks"),
   };
 }
 

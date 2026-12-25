@@ -1,59 +1,61 @@
-import test from "node:test";
+import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { open, GREEN } from "./browser.mjs";
 
 const FALSE_START = 4;
 
-for (const isolated of [true, false]) {
-  const path = isolated ? "worker" : "fallback";
+describe("browser", { concurrency: true }, () => {
+  for (const isolated of [true, false]) {
+    const path = isolated ? "worker" : "fallback";
 
-  test(`${path}: the recorded time is the press minus the onset`, async (t) => {
-    const game = await open({ isolated });
-    t.after(game.close);
-    assert.equal(await game.page.evaluate(() => crossOriginIsolated), isolated);
-    assert.equal(game.page.workers().length, isolated ? 1 : 0);
-    for (let trial = 0; trial < 6; trial++) {
-      const key = trial % 2 === 1;
-      const deadline = await game.arm(key);
-      await game.pressAt(deadline + 200 + trial * 10, key);
-      await sleep(250);
-      const log = await game.log();
-      const sessions = await game.sessions();
-      assert.equal(sessions.length, trial + 1);
-      assert.equal(log.onsets.length, trial + 1);
-      const press = game.origin + log.presses.at(-1).timeStamp;
-      const onset = log.onsets.at(-1);
-      const recorded = sessions.at(-1).fast;
-      assert.ok(onset >= deadline);
-      assert.ok(recorded > 100, `recorded ${recorded}`);
-      assert.ok(
-        Math.abs(recorded - (press - onset)) < 0.01,
-        `recorded ${recorded}, press - onset ${press - onset}`,
-      );
-      await game.page.keyboard.press("r");
-      await sleep(100);
-    }
-    assert.deepEqual(game.errors, []);
-  });
+    test(`${path}: the recorded time is the press minus the onset`, async (t) => {
+      const game = await open({ isolated });
+      t.after(game.close);
+      assert.equal(await game.page.evaluate(() => crossOriginIsolated), isolated);
+      assert.equal(game.page.workers().length, isolated ? 1 : 0);
+      for (let trial = 0; trial < 6; trial++) {
+        const key = trial % 2 === 1;
+        const deadline = await game.arm(key);
+        await game.pressAt(deadline + 200 + trial * 10, key);
+        await sleep(250);
+        const log = await game.log();
+        const sessions = await game.sessions();
+        assert.equal(sessions.length, trial + 1);
+        assert.equal(log.onsets.length, trial + 1);
+        const press = game.origin + log.presses.at(-1).timeStamp;
+        const onset = log.onsets.at(-1);
+        const recorded = sessions.at(-1).fast;
+        assert.ok(onset >= deadline);
+        assert.ok(recorded > 100, `recorded ${recorded}`);
+        assert.ok(
+          Math.abs(recorded - (press - onset)) < 0.01,
+          `recorded ${recorded}, press - onset ${press - onset}`,
+        );
+        await game.page.keyboard.press("r");
+        await sleep(100);
+      }
+      assert.deepEqual(game.errors, []);
+    });
 
-  test(`${path}: a press before green is a false start`, async (t) => {
-    const game = await open({ isolated });
-    t.after(game.close);
-    for (const before of [1000, 50]) {
+    test(`${path}: a press before green is a false start`, async (t) => {
+      const game = await open({ isolated });
+      t.after(game.close);
+      for (const before of [1000, 50]) {
+        const deadline = await game.arm();
+        await game.pressAt(deadline - before);
+        await sleep(before + 100);
+        assert.equal(await game.state(), FALSE_START);
+        assert.equal(await game.status(), "trial 0/1");
+        assert.deepEqual(await game.sessions(), []);
+        const { draws } = await game.log();
+        assert.ok(!draws.some(({ color }) => color === GREEN));
+      }
       const deadline = await game.arm();
-      await game.pressAt(deadline - before);
-      await sleep(before + 100);
-      assert.equal(await game.state(), FALSE_START);
-      assert.equal(await game.status(), "trial 0/1");
-      assert.deepEqual(await game.sessions(), []);
-      const { draws } = await game.log();
-      assert.ok(!draws.some(({ color }) => color === GREEN));
-    }
-    const deadline = await game.arm();
-    await game.pressAt(deadline + 200);
-    await sleep(250);
-    assert.equal((await game.sessions()).length, 1);
-    assert.deepEqual(game.errors, []);
-  });
-}
+      await game.pressAt(deadline + 200);
+      await sleep(250);
+      assert.equal((await game.sessions()).length, 1);
+      assert.deepEqual(game.errors, []);
+    });
+  }
+});
