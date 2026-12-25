@@ -909,7 +909,7 @@
           }
         }
 
-        function syncState(now) {
+        function syncState() {
           const s = exp.get_state();
           if (s === prevState) return;
           const from = prevState;
@@ -928,17 +928,13 @@
             }
           } else if (s === 2) {
             isReady = true;
-            if (!useWorker) {
-              readyAt = now;
-              rebasePending = true;
-            }
+            rebasePending = !useWorker;
           } else if (from === 2) {
             isReady = false;
-            rebasePending = false;
           }
 
           if (!sessionOver && s === 3 && from !== 3) {
-            if (useWorker && clickedAt > 0 && readyAt === 0) {
+            if ((useWorker || rebasePending) && readyAt === 0) {
               trialPending = true;
               trialPendingSince = performance.now();
             } else {
@@ -972,18 +968,17 @@
         }
 
         function frame(now) {
-          if (!useWorker && rebasePending) {
+          if (rebasePending) {
             rebasePending = false;
-            if (clickedAt === 0 && exp.get_state() === 2) {
-              readyAt = now;
-              exp.rebase_ready(now | 0);
-            }
+            readyAt = now;
+            exp.rebase_ready(now | 0);
+            if (trialPending) finishTrial();
           }
 
           if (trialPending && now - trialPendingSince > 150) finishTrial();
 
           exp.update(now | 0);
-          syncState(now);
+          syncState();
 
           requestAnimationFrame(frame);
         }
@@ -1035,7 +1030,7 @@
           }
           exp.on_action(1);
           exp.update(capturedTime | 0);
-          syncState(capturedTime);
+          syncState();
         };
         const release = () => {
           if (sessionOver) return;
@@ -1135,7 +1130,7 @@
             exp.on_action(0);
             exp.reset();
             prevState = -1;
-            syncState(performance.now());
+            syncState();
           }
         });
 

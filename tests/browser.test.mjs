@@ -149,4 +149,27 @@ describe("browser", { concurrency: true }, () => {
     const expected = (reactions[0] + reactions[1]) / 2;
     assert.ok(Math.abs(avg - expected) < 0.01, `${avg}, ${expected}`);
   });
+
+  test("fallback: the onset is the next frame even if the page is busy after green", async (t) => {
+    const game = await open({ isolated: false });
+    t.after(game.close);
+    const deadline = await game.arm();
+    await game.page.evaluate(() => {
+      const canvas = document.getElementById("canvas");
+      new MutationObserver((_, observer) => {
+        if (canvas.style.backgroundColor !== "rgb(0, 255, 102)") return;
+        observer.disconnect();
+        setTimeout(() => {
+          const until = performance.now() + 250;
+          while (performance.now() < until);
+        });
+      }).observe(canvas, { attributeFilter: ["style"] });
+    });
+    await game.pressAt(deadline + 150);
+    await sleep(300);
+    const { onsets, presses } = await game.log();
+    const [{ fast }] = await game.sessions();
+    const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
+  });
 });
