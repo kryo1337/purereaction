@@ -76,4 +76,18 @@ describe("browser", { concurrency: true }, () => {
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
     assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
   });
+
+  test("worker: a press that waits for a blocked page shows the recorded time", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    const deadline = await game.arm();
+    await game.blockPage(deadline - 50, deadline + 300);
+    await game.pressAt(deadline + 200);
+    await sleep(300);
+    const { onsets, presses } = await game.log();
+    const [{ fast }] = await game.sessions();
+    const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
+    assert.ok(Math.abs(fast - reaction) < 0.01, `${fast}, ${reaction}`);
+    assert.equal(await game.shownMs(), Math.round(fast));
+  });
 });

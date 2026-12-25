@@ -77,6 +77,8 @@ function probePage(workerProbe) {
   const NativeWorker = Worker;
   window.Worker = class extends NativeWorker {
     postMessage(message, transfer) {
+      if (message.type === "init")
+        log.shared = new Uint32Array(message.stateBuffer);
       if (message.type === "arm")
         log.arms.push({ at: performance.now(), deadline: message.deadlineAbs });
       super.postMessage(message, transfer);
@@ -185,13 +187,18 @@ export async function open({ isolated = true, trials = 1 } = {}) {
         until,
       }),
     async log() {
-      const log = await page.evaluate(() => ({ ...window.__log, core: null }));
+      const log = await page.evaluate(() => ({
+        ...window.__log,
+        core: null,
+        shared: null,
+      }));
       const worker = page.workers()[0];
       return worker
         ? { ...log, ...(await worker.evaluate(() => self.__log)) }
         : log;
     },
     state: () => page.evaluate(() => window.__log.core.get_state()),
+    shownMs: () => page.evaluate(() => Atomics.load(window.__log.shared, 1)),
     status: () => page.textContent("#status"),
     sessions: () =>
       page.evaluate(

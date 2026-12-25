@@ -707,10 +707,7 @@
             if (e.data.type === "onset") {
               readyAt = e.data.abs - performance.timeOrigin;
               isReady = true;
-              if (trialPending) {
-                trialPending = false;
-                recordTrial();
-              }
+              if (trialPending) finishTrial();
             } else if (e.data.type === "painted") {
               canvas.style.background = "none";
             }
@@ -944,10 +941,20 @@
               trialPending = true;
               trialPendingSince = performance.now();
             } else {
-              recordTrial();
+              finishTrial();
             }
+            return;
           }
+          show(s);
+        }
 
+        function finishTrial() {
+          trialPending = false;
+          recordTrial();
+          show(3);
+        }
+
+        function show(s) {
           const ms = Math.round(measuredMs());
           if (useWorker && stateView) {
             Atomics.store(stateView, 1, ms);
@@ -967,10 +974,7 @@
             }
           }
 
-          if (trialPending && now - trialPendingSince > 150) {
-            trialPending = false;
-            recordTrial();
-          }
+          if (trialPending && now - trialPendingSince > 150) finishTrial();
 
           exp.update(now | 0);
           syncState(now);
