@@ -705,6 +705,7 @@
           );
           worker.onmessage = (e) => {
             if (e.data.type === "onset") {
+              if (e.data.trial !== trial) return;
               readyAt = e.data.abs - performance.timeOrigin;
               if (trialPending) finishTrial();
               else isReady = true;
@@ -746,6 +747,7 @@
           paint(ctx, W, H, 0, true, 0);
         }
 
+        let trial = 0;
         let prevState = -1;
         let shownState = 0;
         let readyAt = 0;
@@ -914,6 +916,7 @@
           const from = prevState;
           prevState = s;
 
+          if (s === 1 || s === 4) trial++;
           if (s === 1) {
             clickedAt = 0;
             readyAt = 0;
@@ -921,6 +924,7 @@
             if (useWorker) {
               worker.postMessage({
                 type: "arm",
+                trial,
                 deadlineAbs:
                   performance.timeOrigin + exp.get_ready_deadline_ms(),
               });
@@ -985,6 +989,7 @@
           trialInput.disabled = false;
           trials.length = 0;
           sessionOver = false;
+          trial++;
           clickedAt = 0;
           readyAt = 0;
           isReady = false;
@@ -1118,6 +1123,7 @@
           if (document.visibilityState !== "hidden") return;
           const s = exp.get_state();
           if (s === 1 || s === 2) {
+            trial++;
             pointerDown = false;
             clickedAt = 0;
             readyAt = 0;

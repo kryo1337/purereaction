@@ -10,6 +10,8 @@ let armed = false;
 let deadlineAbs = 0;
 let lastFrame = 0;
 let onset = 0;
+let trial = 0;
+let greenTrial = 0;
 
 let textIdle = null;
 let textMeasured = null;
@@ -147,6 +149,7 @@ function renderLoop(now) {
   if (onset) {
     self.postMessage({
       type: "onset",
+      trial: greenTrial,
       abs: performance.timeOrigin + Math.min(now, onset),
     });
     onset = 0;
@@ -162,6 +165,7 @@ function renderLoop(now) {
       render(currentState, ms);
       if (currentState === 2 && lastState !== 2) {
         onset = nextRefresh(now);
+        greenTrial = trial;
       }
       lastState = currentState;
     } else if (
@@ -173,6 +177,7 @@ function renderLoop(now) {
       render(2, 0);
       lastState = 2;
       onset = nextRefresh(now);
+      greenTrial = trial;
     }
   }
   lastFrame = now;
@@ -207,6 +212,7 @@ self.onmessage = (e) => {
       }
       return;
     case "arm":
+      trial = msg.trial;
       deadlineAbs = msg.deadlineAbs;
       armed = true;
       if (lastState === 2) lastState = -1;

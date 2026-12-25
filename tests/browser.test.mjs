@@ -247,6 +247,53 @@ describe("browser", { concurrency: true }, () => {
     });
   }
 
+  test("worker: an onset of an abandoned trial does not count in the next one", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    let deadline = await game.arm();
+    await game.blockPage(deadline - 200, deadline + 100);
+    await game.stallAfterGreen(200);
+    await Promise.all([
+      game.pressAt(deadline - 100),
+      game.pressAt(deadline + 50),
+    ]);
+    await sleep(300);
+    const waiting = await game.page.evaluate(() => [
+      window.__log.core.get_state(),
+      window.__log.core.get_ready_deadline_ms(),
+    ]);
+    assert.equal(waiting[0], 1);
+    assert.equal((await game.log()).reported.length, 1);
+
+    deadline = game.origin + waiting[1];
+    await game.stallAfterGreen(300);
+    await game.pressAt(deadline + 150);
+    await sleep(400);
+    let log = await game.log();
+    let sessions = await game.sessions();
+    assert.equal(sessions.length, 1);
+    let reaction =
+      game.origin + log.presses.at(-1).timeStamp - log.onsets.at(-1);
+    assert.ok(
+      Math.abs(sessions[0].fast - reaction) < 0.05,
+      `${sessions[0].fast}, ${reaction}`,
+    );
+
+    await game.page.keyboard.press("r");
+    await sleep(100);
+    deadline = await game.arm();
+    await game.pressAt(deadline + 200);
+    await sleep(100);
+    log = await game.log();
+    sessions = await game.sessions();
+    assert.equal(sessions.length, 2);
+    reaction = game.origin + log.presses.at(-1).timeStamp - log.onsets.at(-1);
+    assert.ok(
+      Math.abs(sessions[1].fast - reaction) < 0.05,
+      `${sessions[1].fast}, ${reaction}`,
+    );
+  });
+
   test("worker: holding an ignored press does not start the next trial", async (t) => {
     const game = await open({ trials: 2 });
     t.after(game.close);
