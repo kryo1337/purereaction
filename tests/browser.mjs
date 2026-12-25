@@ -133,8 +133,22 @@ function probePage(workerProbe) {
   }
 }
 
-export async function open({ isolated = true, trials = 1 } = {}) {
-  const server = http.createServer(async (req, res) => {
+export async function open(options) {
+  const running = {};
+  const close = async () => {
+    await running.browser?.close();
+    running.server.close();
+  };
+  try {
+    return { ...(await start(running, options)), close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+async function start(running, { isolated = true, trials = 1 } = {}) {
+  const server = (running.server = http.createServer(async (req, res) => {
     const path = req.url.split("?")[0].slice(1) || "index.html";
     const body = await readFile(new URL(path, DIST)).catch(() => null);
     res.writeHead(body ? 200 : 404, {
@@ -142,11 +156,11 @@ export async function open({ isolated = true, trials = 1 } = {}) {
       ...(isolated && ISOLATED),
     });
     res.end(body);
-  });
+  }));
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const browser = await chromium.launch({
+  const browser = (running.browser = await chromium.launch({
     executablePath: process.env.CHROME ?? "/usr/bin/google-chrome",
-  });
+  }));
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error));
@@ -274,9 +288,5 @@ export async function open({ isolated = true, trials = 1 } = {}) {
       page.evaluate(
         () => JSON.parse(localStorage.getItem("pureReaction.v1"))?.sessions ?? [],
       ),
-    async close() {
-      await browser.close();
-      server.close();
-    },
   };
 }
