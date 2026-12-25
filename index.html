@@ -1059,7 +1059,7 @@
             if (e.code === "Space") {
               e.preventDefault();
               if (!e.repeat) press(e.timeStamp, "Space");
-            } else if (e.code === "KeyR") {
+            } else if (e.code === "KeyR" && !e.ctrlKey && !e.metaKey) {
               e.preventDefault();
               resetSession();
             }

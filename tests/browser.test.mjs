@@ -398,6 +398,25 @@ describe("browser", { concurrency: true }, () => {
     });
   }
 
+  test("only a plain r resets the session", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    await game.arm();
+    const pressR = (modifiers) =>
+      game.page.evaluate((modifiers) => {
+        const event = new KeyboardEvent("keydown", {
+          code: "KeyR",
+          cancelable: true,
+          ...modifiers,
+        });
+        window.dispatchEvent(event);
+        return [event.defaultPrevented, window.__log.core.get_state()];
+      }, modifiers);
+    assert.deepEqual(await pressR({ ctrlKey: true }), [false, 1]);
+    assert.deepEqual(await pressR({ metaKey: true }), [false, 1]);
+    assert.deepEqual(await pressR({}), [true, 0]);
+  });
+
   test("worker: a release lost to a blur does not swallow the reaction", async (t) => {
     const game = await open();
     t.after(game.close);
