@@ -161,8 +161,15 @@ export async function open({ isolated = true, trials = 1 } = {}) {
     }
   };
 
+  const touch = (type) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchStart" ? [{ x: mouse.x, y: mouse.y }] : [],
+    });
+
   return {
     page,
+    touch,
     errors,
     origin,
     press,

@@ -192,4 +192,25 @@ describe("browser", { concurrency: true }, () => {
     const reaction = game.origin + presses.at(-1).timeStamp - onsets[0];
     assert.ok(Math.abs(fast - reaction) < 0.05, `${fast}, ${reaction}`);
   });
+
+  test("worker: a cancelled touch does not swallow the reaction", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    await game.touch("touchStart");
+    await game.touch("touchCancel");
+    const deadline =
+      game.origin +
+      (await game.page.evaluate(() =>
+        window.__log.core.get_ready_deadline_ms(),
+      ));
+    await sleep(deadline + 200 - Date.now());
+    await game.touch("touchStart");
+    await game.touch("touchEnd");
+    await sleep(250);
+    const { onsets, presses } = await game.log();
+    const [session] = await game.sessions();
+    const reaction = game.origin + presses[1].timeStamp - onsets[0];
+    assert.ok(session, "the reaction was not recorded");
+    assert.ok(Math.abs(session.fast - reaction) < 0.05);
+  });
 });

@@ -1111,6 +1111,7 @@
           },
           { capture: true, passive: false },
         );
+        window.addEventListener("pointercancel", release);
         resetBtn.addEventListener("click", resetSession);
         restartBtn.addEventListener("click", () => {
           restartBtn.blur();
