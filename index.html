@@ -29,7 +29,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link
       rel="preload"
-      href="reaction.wasm?v=2"
+      href="reaction.wasm?v=3"
       as="fetch"
       type="application/wasm"
       crossorigin
@@ -624,12 +624,12 @@
         }
         if (WebAssembly.instantiateStreaming) {
           const { instance } = await WebAssembly.instantiateStreaming(
-            fetch("reaction.wasm?v=2"),
+            fetch("reaction.wasm?v=3"),
             {},
           );
           return instance;
         } else {
-          const response = await fetch("reaction.wasm?v=2");
+          const response = await fetch("reaction.wasm?v=3");
           const bytes = await response.arrayBuffer();
           const { instance } = await WebAssembly.instantiate(bytes, {});
           return instance;
@@ -1012,13 +1012,7 @@
           exp.on_action(0);
           exp.reset();
           seedRng();
-          if (useWorker && stateView) {
-            Atomics.store(stateView, 0, exp.get_state());
-            Atomics.store(stateView, 1, 0);
-          } else if (ctx) {
-            canvas.style.backgroundColor = STATE_COLORS[0];
-            paint(ctx, W, H, 0, true, 0);
-          }
+          show(0);
           updateResultsTitle();
           updateStatus();
         };
