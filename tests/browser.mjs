@@ -151,8 +151,8 @@ export async function open({ isolated = true, trials = 1 } = {}) {
   };
   const space = { key: " ", code: "Space", windowsVirtualKeyCode: 32 };
 
-  const press = async (key = false, time = Date.now()) => {
-    const timestamp = time / 1000;
+  const press = async (key = false, time) => {
+    const timestamp = time && time / 1000;
     if (key) {
       await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", timestamp, ...space });
       await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...space });
