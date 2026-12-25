@@ -1,0 +1,17 @@
+Package {
+    name: "reaction"
+    toolchain: "0.0.23"
+    ffi: Ffi {
+        symbols: [
+            "init"
+            "seed_rng"
+            "update"
+            "on_action"
+            "rebase_ready"
+            "get_state"
+            "get_last_reaction_ms"
+            "get_ready_deadline_ms"
+            "reset"
+        ]
+    }
+}

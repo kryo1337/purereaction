@@ -8,7 +8,10 @@ let lastState = -1;
 let colors = [];
 let armed = false;
 let deadlineAbs = 0;
-let reportOnset = false;
+let lastFrame = 0;
+const CLOCK_STEP = 1;
+let trial = 0;
+let green = null;
 
 let textIdle = null;
 let textMeasured = null;
@@ -135,21 +138,35 @@ function render(state, ms) {
   }
 }
 
+function greenDrawn(now) {
+  const drawnAt = performance.now();
+  const interval = now - lastFrame;
+  const frames = 1 + Math.max(0, Math.floor((drawnAt - now) / interval));
+  const refresh = interval > 0 ? now + interval * frames : Infinity;
+  green = { trial, drawnAt, refresh };
+}
+
 function renderLoop(now) {
-  if (reportOnset) {
-    reportOnset = false;
-    self.postMessage({ type: "onset", abs: performance.timeOrigin + now });
+  if (green && now > green.drawnAt) {
+    const onTime = now <= green.refresh + CLOCK_STEP;
+    self.postMessage({
+      type: "onset",
+      trial: green.trial,
+      abs: performance.timeOrigin + (onTime ? now : green.refresh),
+    });
+    green = null;
   }
   if (stateView) {
     const currentState = Atomics.load(stateView, 0);
-    if (currentState !== lastState) {
+    const pageIsLate = currentState === 1 && lastState === 2;
+    if (currentState !== lastState && !pageIsLate) {
       if (currentState !== 1) {
         armed = false;
       }
       const ms = Atomics.load(stateView, 1);
       render(currentState, ms);
       if (currentState === 2 && lastState !== 2) {
-        reportOnset = true;
+        greenDrawn(now);
       }
       lastState = currentState;
     } else if (
@@ -160,9 +177,10 @@ function renderLoop(now) {
       armed = false;
       render(2, 0);
       lastState = 2;
-      reportOnset = true;
+      greenDrawn(now);
     }
   }
+  lastFrame = now;
   requestAnimationFrame(renderLoop);
 }
 
@@ -194,8 +212,10 @@ self.onmessage = (e) => {
       }
       return;
     case "arm":
+      trial = msg.trial;
       deadlineAbs = msg.deadlineAbs;
       armed = true;
+      if (lastState === 2) lastState = -1;
       break;
     case "resize":
       W = msg.size.W;

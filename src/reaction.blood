@@ -1,0 +1,114 @@
+namespace reaction
+
+const GAME_ADDRESS: u64 = 16
+
+@derive(Copy, Eq)
+priv enum Phase { Idle, Waiting, Ready, Measured, FalseStart }
+
+@derive(Copy)
+priv struct Game {
+    rng: u64
+    start_ms: u32
+    delay_ms: u32
+    reaction_ms: u32
+    phase: Phase
+    clicked: bool
+}
+
+priv fn game() -> std.ffi.MutPtr<Game> needs { std.Unsafe } {
+    std.ffi.MutPtr.from_raw<Game>(GAME_ADDRESS)
+}
+
+priv fn random_uniform(mut rng: u64) -> f64 {
+    if rng == 0 { rng = 0x9e3779b97f4a7c15 }
+    rng ^= rng >> 12u64
+    rng ^= rng << 25u64
+    rng ^= rng >> 27u64
+    (rng.wrapping_mul(0x2545F4914F6CDD1D) >> 11u64).to_f64() * 1.1102230246251565e-16 + 5.551115123125783e-17
+}
+
+priv fn random_delay_ms(mut rng: u64) -> u32 {
+    loop {
+        let logs = std.f64.ln(random_uniform(mut rng)) + std.f64.ln(random_uniform(mut rng))
+        let delay = 1500.0 - 800.0 * logs
+        if delay <= 4000.0 { break delay.to_u32() }
+    }
+}
+
+priv fn step(mut g: Game, now_ms: u32) {
+    let elapsed: u32 = if g.start_ms > 0 && now_ms >= g.start_ms { now_ms - g.start_ms } else { 0 }
+    let next: Phase = match g.phase {
+        .Waiting => if g.clicked { .FalseStart } else if elapsed >= g.delay_ms { .Ready } else { return },
+        _ if !g.clicked => return,
+        .Ready => {
+            g.reaction_ms = elapsed
+            .Measured
+        },
+        _ => {
+            g.delay_ms = random_delay_ms(mut g.rng)
+            .Waiting
+        },
+    }
+    g.phase = next
+    g.clicked = false
+    g.start_ms = now_ms
+}
+
+@export("reset")
+pub fn reset() {
+    provide { std.Unsafe } {
+        game().write(Game { start_ms: 0, reaction_ms: 0, phase: .Idle, clicked: false, ..game().read() })
+    }
+}
+
+@export("init")
+pub fn init(_width: u32, _height: u32) { reset() }
+
+@export("seed_rng")
+pub fn seed_rng(seed: u64) {
+    provide { std.Unsafe } { game().write(Game { rng: seed, ..game().read() }) }
+}
+
+@export("update")
+pub fn update(now_ms: u32) {
+    provide { std.Unsafe } {
+        let g = game().read()
+        step(mut g, now_ms)
+        game().write(g)
+    }
+}
+
+@export("on_action")
+pub fn on_action(down: u32) {
+    if down != 0 {
+        provide { std.Unsafe } { game().write(Game { clicked: true, ..game().read() }) }
+    }
+}
+
+@export("rebase_ready")
+pub fn rebase_ready(now_ms: u32) {
+    provide { std.Unsafe } {
+        let g = game().read()
+        if g.phase == .Ready { game().write(Game { start_ms: now_ms, ..g }) }
+    }
+}
+
+@export("get_state")
+pub fn get_state() -> u32 {
+    provide { std.Unsafe } {
+        match game().read().phase { .Idle => 0, .Waiting => 1, .Ready => 2, .Measured => 3, .FalseStart => 4 }
+    }
+}
+
+@export("get_last_reaction_ms")
+pub fn get_last_reaction_ms() -> u32 {
+    provide { std.Unsafe } { game().read().reaction_ms }
+}
+
+@export("get_ready_deadline_ms")
+pub fn get_ready_deadline_ms() -> u32 {
+    provide { std.Unsafe } {
+        let g = game().read()
+        if g.phase == .Waiting { g.start_ms.wrapping_add(g.delay_ms) } else { 0 }
+    }
+}

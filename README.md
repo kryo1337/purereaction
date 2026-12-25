@@ -1,6 +1,6 @@
 # pureReaction
 
-Minimal web-based tool for measuring reaction time - Zig/WebAssembly game core, vanilla JS, stimulus rendered off the main thread for honest, jank-free measurements. Wait times are randomized (1.5-4 s).
+Minimal web-based tool for measuring reaction time - [Blood](https://blood-lang.org)/WebAssembly game core, vanilla JS, stimulus rendered off the main thread for honest, jank-free measurements. Wait times are randomized (1.5-4 s).
 
 **Live: [purereaction.kryo.dev](https://purereaction.kryo.dev)**
 
