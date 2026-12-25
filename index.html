@@ -674,7 +674,7 @@
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
               }
-              prevState = -1;
+              show(shownState);
             }
           }, 50);
         });
@@ -747,6 +747,7 @@
         }
 
         let prevState = -1;
+        let shownState = 0;
         let readyAt = 0;
         let clickedAt = 0;
         let isReady = false;
@@ -959,6 +960,7 @@
         }
 
         function show(s) {
+          shownState = s;
           const ms = Math.round(measuredMs());
           if (useWorker && stateView) {
             Atomics.store(stateView, 1, ms);

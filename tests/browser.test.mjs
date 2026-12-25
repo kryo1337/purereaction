@@ -126,4 +126,27 @@ describe("browser", { concurrency: true }, () => {
       assert.equal((await game.sessions()).length, 1);
     });
   }
+
+  test("fallback: a resize changes neither the onset nor the trials", async (t) => {
+    const game = await open({ isolated: false, trials: 2 });
+    t.after(game.close);
+    const reactions = [];
+    for (let trial = 1; trial <= 2; trial++) {
+      const deadline = await game.arm();
+      await sleep(deadline + 100 - Date.now());
+      await game.page.setViewportSize({ width: 900 + trial, height: 600 });
+      await game.pressAt(deadline + 400);
+      await sleep(100);
+      const { onsets, presses } = await game.log();
+      reactions.push(game.origin + presses.at(-1).timeStamp - onsets[trial - 1]);
+      if (trial === 1) {
+        await game.page.setViewportSize({ width: 1000, height: 700 });
+        await sleep(200);
+        assert.equal(await game.status(), "trial 1/2");
+      }
+    }
+    const [{ avg }] = await game.sessions();
+    const expected = (reactions[0] + reactions[1]) / 2;
+    assert.ok(Math.abs(avg - expected) < 0.01, `${avg}, ${expected}`);
+  });
 });
