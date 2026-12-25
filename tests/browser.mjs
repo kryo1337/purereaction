@@ -167,32 +167,22 @@ export async function open({ isolated = true, trials = 1 } = {}) {
   let drags = 0;
   const space = { key: " ", code: "Space", windowsVirtualKeyCode: 32 };
 
+  const sendMouse = (type, extra) =>
+    cdp.send("Input.dispatchMouseEvent", { type, ...mouse, ...extra });
+  const sendKey = (type, extra) =>
+    cdp.send("Input.dispatchKeyEvent", { type, ...space, ...extra });
+
   const press = async (key = false, time) => {
     const timestamp = time && time / 1000;
     await Promise.all(
       key
-        ? [
-            cdp.send("Input.dispatchKeyEvent", { type: "keyDown", timestamp, ...space }),
-            cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...space }),
-          ]
-        : [
-            cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", timestamp, ...mouse }),
-            cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...mouse }),
-          ],
+        ? [sendKey("keyDown", { timestamp }), sendKey("keyUp")]
+        : [sendMouse("mousePressed", { timestamp }), sendMouse("mouseReleased")],
     );
   };
 
   const drag = () =>
-    cdp.send("Input.dispatchMouseEvent", {
-      ...mouse,
-      type: "mouseMoved",
-      x: mouse.x + ++drags,
-      buttons: 1,
-      force: 0.5,
-    });
-
-  const hold = () =>
-    cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...mouse });
+    sendMouse("mouseMoved", { x: mouse.x + ++drags, buttons: 1, force: 0.5 });
 
   const touch = (type) =>
     cdp.send("Input.dispatchTouchEvent", {
@@ -202,7 +192,8 @@ export async function open({ isolated = true, trials = 1 } = {}) {
 
   return {
     page,
-    hold,
+    sendMouse,
+    sendKey,
     drag,
     touch,
     errors,
@@ -210,6 +201,9 @@ export async function open({ isolated = true, trials = 1 } = {}) {
     press,
     async arm(key) {
       await press(key);
+      return this.deadline();
+    },
+    async deadline() {
       return (
         origin +
         (await page.evaluate(() => window.__log.core.get_ready_deadline_ms()))

@@ -995,9 +995,9 @@
           requestAnimationFrame(frame);
         }
 
-        let pointerDown = false;
+        let heldBy = null;
         const resetSession = () => {
-          pointerDown = false;
+          heldBy = null;
           trialInput.disabled = false;
           trials.length = 0;
           sessionOver = false;
@@ -1022,8 +1022,9 @@
           updateResultsTitle();
           updateStatus();
         };
-        const press = (ts) => {
-          if (!isLoaded || sessionOver || pointerDown || trialPending) return;
+        const press = (ts, source) => {
+          if (!isLoaded || sessionOver || heldBy !== null || trialPending)
+            return;
 
           if (exp.get_state() === 0) {
             const validated = validateTrials();
@@ -1036,7 +1037,7 @@
 
           const capturedTime =
             typeof ts === "number" && ts > 0 ? ts : performance.now();
-          pointerDown = true;
+          heldBy = source;
           exp.update(capturedTime | 0);
           if (exp.get_state() === 2) {
             clickedAt = capturedTime;
@@ -1045,9 +1046,9 @@
           exp.update(capturedTime | 0);
           syncState();
         };
-        const release = () => {
-          if (sessionOver) return;
-          pointerDown = false;
+        const release = (source) => {
+          if (sessionOver || heldBy !== source) return;
+          heldBy = null;
           exp.on_action(0);
         };
 
@@ -1057,7 +1058,7 @@
             if (e.target === trialInput) return;
             if (e.code === "Space") {
               e.preventDefault();
-              press(e.timeStamp);
+              if (!e.repeat) press(e.timeStamp, "Space");
             } else if (e.code === "KeyR") {
               e.preventDefault();
               resetSession();
@@ -1070,7 +1071,7 @@
           "keyup",
           (e) => {
             if (e.code === "Space") {
-              release();
+              release("Space");
             }
           },
           { capture: true, passive: true },
@@ -1095,7 +1096,7 @@
               if (e.target === canvas) {
                 canvas.setPointerCapture(e.pointerId);
               }
-              press(e.timeStamp);
+              press(e.timeStamp, e.pointerId);
             }
           },
           { capture: true, passive: false },
@@ -1104,8 +1105,8 @@
         window.addEventListener(
           "pointerrawupdate",
           (e) => {
-            if (!pointerDown && isReady && e.pressure > 0) {
-              press(e.timeStamp);
+            if (heldBy === null && isReady && e.pressure > 0) {
+              press(e.timeStamp, e.pointerId);
             }
           },
           { capture: true, passive: true },
@@ -1119,12 +1120,13 @@
               if (canvas.hasPointerCapture(e.pointerId)) {
                 canvas.releasePointerCapture(e.pointerId);
               }
-              release();
             }
+            release(e.pointerId);
           },
           { capture: true, passive: false },
         );
-        window.addEventListener("pointercancel", release);
+        window.addEventListener("pointercancel", (e) => release(e.pointerId));
+        window.addEventListener("blur", () => release(heldBy));
         resetBtn.addEventListener("click", resetSession);
         restartBtn.addEventListener("click", () => {
           restartBtn.blur();
@@ -1136,7 +1138,7 @@
           const s = exp.get_state();
           if (s === 1 || s === 2) {
             trial++;
-            pointerDown = false;
+            heldBy = null;
             clickedAt = 0;
             readyAt = 0;
             isReady = false;

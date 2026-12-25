@@ -345,7 +345,7 @@ describe("browser", { concurrency: true }, () => {
     const deadline = await game.arm();
     await game.stallAfterGreen(400);
     await game.pressAt(deadline + 150);
-    await game.hold();
+    await game.sendMouse("mousePressed");
     await sleep(500);
     await game.drag();
     await sleep(50);
@@ -358,11 +358,7 @@ describe("browser", { concurrency: true }, () => {
     t.after(game.close);
     await game.touch("touchStart");
     await game.touch("touchCancel");
-    const deadline =
-      game.origin +
-      (await game.page.evaluate(() =>
-        window.__log.core.get_ready_deadline_ms(),
-      ));
+    const deadline = await game.deadline();
     await sleep(deadline + 200 - Date.now());
     await game.touch("touchStart");
     await game.touch("touchEnd");
@@ -372,5 +368,61 @@ describe("browser", { concurrency: true }, () => {
     const reaction = game.origin + presses[1].timeStamp - onsets[0];
     assert.ok(session, "the reaction was not recorded");
     assert.ok(Math.abs(session.fast - reaction) < 0.05);
+  });
+
+  for (const [other, interrupt] of [
+    [
+      "a cancelled touch",
+      async (game) => {
+        await game.touch("touchStart");
+        await game.touch("touchCancel");
+      },
+    ],
+    ["a released space", (game) => game.press(true)],
+  ]) {
+    test(`worker: ${other} does not turn a held mouse into a reaction`, async (t) => {
+      const game = await open();
+      t.after(game.close);
+      await game.sendMouse("mousePressed");
+      const deadline = await game.deadline();
+      await interrupt(game);
+      await sleep(deadline + 100 - Date.now());
+      await game.drag();
+      await sleep(50);
+      assert.equal(await game.state(), 2);
+      assert.deepEqual(await game.sessions(), []);
+      await game.sendMouse("mouseReleased");
+      await game.press();
+      await sleep(100);
+      assert.equal((await game.sessions()).length, 1);
+    });
+  }
+
+  test("worker: a release lost to a blur does not swallow the reaction", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    await game.sendKey("keyDown");
+    const deadline = await game.deadline();
+    await game.page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await sleep(deadline + 100 - Date.now());
+    await game.sendKey("keyDown", { autoRepeat: true });
+    await sleep(50);
+    assert.equal(await game.state(), 2);
+    await game.press();
+    await sleep(100);
+    assert.equal((await game.sessions()).length, 1);
+  });
+
+  test("worker: a left button released before the right one does not swallow the reaction", async (t) => {
+    const game = await open();
+    t.after(game.close);
+    await game.sendMouse("mousePressed", { buttons: 1 });
+    const deadline = await game.deadline();
+    await game.sendMouse("mousePressed", { button: "right", buttons: 3 });
+    await game.sendMouse("mouseReleased", { buttons: 2 });
+    await game.sendMouse("mouseReleased", { button: "right", buttons: 0 });
+    await game.pressAt(deadline + 200);
+    await sleep(100);
+    assert.equal((await game.sessions()).length, 1);
   });
 });
