@@ -20,4 +20,4 @@ Minimal web-based tool for measuring reaction time - [Blood](https://blood-lang.
 blood build reaction --emit cdylib --target wasm32-unknown-unknown --opt z --lto full -o reaction.wasm
 ```
 
-`npm run build` writes `dist/index.html`, `scripts/check.sh` builds and runs the tests.
+`npm run build` writes `dist/index.html`, `scripts/check.sh` builds and runs the tests. The browser tests start `/usr/bin/google-chrome`; set `CHROME` to use another Chromium binary.
