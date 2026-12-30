@@ -35,3 +35,10 @@ export function formatTable(rows, digits = 3) {
   }
   return lines.join("\n");
 }
+
+export function table(head, rows, textColumns = 2) {
+  const align = head.map((_, i) => (i < textColumns ? "---" : "---:"));
+  return [head, align, ...rows]
+    .map((cells) => `| ${cells.join(" | ")} |`)
+    .join("\n");
+}

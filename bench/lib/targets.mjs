@@ -2,6 +2,8 @@ import { buildRevision, buildWorkingTree } from "./revision.mjs";
 
 const pagesDir = new URL("../pages/", import.meta.url);
 
+const recordTimeoutMs = 6000;
+
 const points = { sample: [240, 400], press: [1040, 400] };
 
 function watchCurrent() {
@@ -123,10 +125,11 @@ const current = {
   readSession: readResultsPanel,
 };
 
-const variant = (name, query = name) => ({
-  name: `variant-${name}`,
-  root: buildWorkingTree,
-  path: `/?variant=${query}&bench=1`,
+const recordingPage = ({ name, root, path }) => ({
+  name,
+  root,
+  path,
+  announcesDeadline: true,
   inputs: ["click", "space"],
   wait: "ff1f44",
   go: "00ff66",
@@ -151,6 +154,8 @@ const variant = (name, query = name) => ({
           : Number(/^trial (\d+)\//.exec(message)[1]),
         finished,
         message,
+        recorded: trials.length,
+        trial: last?.trial ?? null,
         shown: null,
         exact: last?.result ?? null,
         status: last?.status ?? null,
@@ -164,7 +169,26 @@ const variant = (name, query = name) => ({
         depth,
       };
     }),
+  waitForRecord: (page, { recorded }) =>
+    page.waitForFunction(
+      (count) => window.__bench.trials.length > count,
+      recorded,
+      { polling: 100, timeout: recordTimeoutMs },
+    ),
   readSession: readResultsPanel,
+});
+
+const variant = (name, query = name) =>
+  recordingPage({
+    name: `variant-${name}`,
+    root: () => buildRevision("variants", "5141e25"),
+    path: `/?variant=${query}&bench=1`,
+  });
+
+const finishedPage = recordingPage({
+  name: "page",
+  root: buildWorkingTree,
+  path: "/?bench=1",
 });
 
 function readReactState(selector) {
@@ -353,6 +377,7 @@ export const targets = Object.fromEntries(
     variant("b"),
     variant("c"),
     variant("c-webgl", "c&ctx=webgl"),
+    finishedPage,
     humanbenchmark,
     freescreentest,
     rivalDate,

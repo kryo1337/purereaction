@@ -6,11 +6,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { focusPage, viewportOnScreen, withBench } from "./bench.mjs";
 import { chromeFlags, monotonicClock, wallClockOffsetMs } from "./browser.mjs";
 import { LedgerFullError } from "./ledger.mjs";
+import { keepBusy, readLoad } from "./load.mjs";
 import { readRecords } from "./records.mjs";
 import { startServer } from "./server.mjs";
 
 const press = { delayMs: 200, jitterMs: 16.7, timeoutMs: 8000 };
 const extraTrials = 5;
+const refusalsPerTrial = 5;
 const failuresInARow = 3;
 
 class BlockedError extends Error {}
@@ -39,6 +41,7 @@ export function orderRuns(rounds, entries, seed) {
         key: `${entry.target}/${entry.name}/${round}`,
         target: entry.target,
         run: round,
+        load: entry.load,
         inputs: entry.inputs(round),
         robotSeed: seed * 1000 + runs.length,
       });
@@ -155,7 +158,8 @@ async function checkPage(page, target, viewport) {
   if (cover) throw new Error(cover);
 }
 
-async function loadTarget({ page }, target, origin) {
+async function loadTarget({ page }, target, origin, load) {
+  if (load) await page.addInitScript(keepBusy, load);
   if (target.probe) {
     await page.addInitScript(target.probe.script, target.probe.argument);
   }
@@ -193,9 +197,19 @@ async function leaveTrial({ robot, chrome }, target, viewport) {
   }
 }
 
+const isRecorded = (before, after) => after.recorded > before.recorded;
+
+const isRefused = (robotLog, before, after) =>
+  robotLog.status === "ok" &&
+  isRecorded(before, after) &&
+  after.status === "unknown";
+
 function describeResult(robotLog, before, after, shownLater) {
   if (robotLog.status !== "ok") return `robot: ${robotLog.status}`;
   if (after.unreadable) return `the page was not readable: ${after.unreadable}`;
+  if (isRefused(robotLog, before, after)) {
+    return `the page did not record it: ${after.source}`;
+  }
   if (after.count !== before.count + 1) {
     return `not counted by the page: ${after.message}`;
   }
@@ -226,15 +240,17 @@ async function measureTrial(bench, target, opened, place, spend) {
     })
     .catch((err) => ({ status: err.message }));
   await sleep(200);
+  if (robotLog.status === "ok") {
+    await target.waitForRecord?.(page, before).catch(() => {});
+  }
   const after = await target
     .read(page)
     .catch((err) => ({ unreadable: err.message.split("\n")[0] }));
-  const reason = describeResult(
-    robotLog,
-    before,
-    after,
-    Boolean(target.readSession),
-  );
+  const recordedTrial = isRecorded(before, after) ? after.trial : null;
+  const busy = place.load ? await readLoad(page, recordedTrial) : null;
+  const reason =
+    describeResult(robotLog, before, after, Boolean(target.readSession)) ??
+    (busy && busy.loadEndMs === null ? "the load did not run" : null);
   return {
     kind: "trial",
     ...place,
@@ -242,7 +258,9 @@ async function measureTrial(bench, target, opened, place, spend) {
     ledgerCount,
     navigationStartMs: clock.navigationStartMs,
     wallOffsetMs: wallClockOffsetMs(),
+    ...busy,
     reason,
+    refused: isRefused(robotLog, before, after),
     robot: robotLog,
     page: reason ? { ...after, shown: null, exact: null } : after,
   };
@@ -282,10 +300,10 @@ function countStarts(data, key) {
 }
 
 async function performRun(bench, target, origin, planned, data, ledger) {
-  const { key, run, inputs } = planned;
+  const { key, run, load, inputs } = planned;
   const { page } = bench.chrome;
   const attempt = 1 + countStarts(data, key);
-  const place = { key, target: target.name, run, attempt };
+  const place = { key, target: target.name, run, load, attempt };
   const used = await countUsedTrials(target, planned, place, data, ledger);
   if (used >= inputs.length) return;
 
@@ -296,7 +314,7 @@ async function performRun(bench, target, origin, planned, data, ledger) {
     chrome: bench.chrome.product,
     robot: bench.robot.ready,
   });
-  await loadTarget(bench.chrome, target, origin);
+  await loadTarget(bench.chrome, target, origin, load);
   try {
     await measureRun(bench, target, planned, place, used, data, ledger);
   } catch (err) {
@@ -312,11 +330,14 @@ async function measureRun(bench, target, planned, place, used, data, ledger) {
   await data.record({ kind: "clock", ...place, ...opened });
   const counted = new Map();
   let failures = 0;
+  let refusals = 0;
   let latest = null;
   const sessionOver = () => target.readSession && latest?.finished;
   const planCount = inputs.length;
   const limit = target.readSession ? planCount + extraTrials : planCount;
-  for (let i = used; i < limit && !sessionOver(); i++) {
+  const refusalLimit = planCount * refusalsPerTrial;
+  const trialsAllowed = () => limit + Math.min(refusals, refusalLimit);
+  for (let i = used; i < trialsAllowed() && !sessionOver(); i++) {
     const input = inputs[Math.min(i, planCount - 1)];
     const trialPlace = { ...place, input, trial: i + 1 };
     const spend =
@@ -332,11 +353,16 @@ async function measureRun(bench, target, planned, place, used, data, ledger) {
     await data.record(trial);
     latest = trial.page;
     if (!trial.reason) {
-      counted.set(latest.count, trialPlace);
+      counted.set(latest.count, { trialPlace, exact: latest.exact });
       failures = 0;
       continue;
     }
     console.log(`  ${key} trial ${i + 1}: ${trial.reason}`);
+    if (trial.refused) {
+      refusals++;
+      failures = 0;
+      continue;
+    }
     await refuseBlock(page, target);
     if (++failures === failuresInARow) {
       throw new Error(`${failures} failed trials in a row: ${trial.reason}`);
@@ -344,14 +370,27 @@ async function measureRun(bench, target, planned, place, used, data, ledger) {
     await leaveTrial(bench, target, opened.viewport);
     latest = await target.read(page);
   }
-  if (target.readSession) {
+  const refusedTooOften = refusals >= refusalLimit && !sessionOver();
+  if (refusedTooOften) {
+    console.log(`  ${key}: no full session, ${refusals} trials not recorded`);
+    for (const { trialPlace, exact } of counted.values()) {
+      const shown = Math.round(exact);
+      await data.record({
+        kind: "shown",
+        ...trialPlace,
+        shown,
+        fromExact: true,
+      });
+    }
+  }
+  if (target.readSession && !refusedTooOften) {
     if (!sessionOver()) throw new Error("the session did not end");
     const session = await target.readSession(page);
     if (session.shown.length !== latest.count) {
       throw new Error("the result list does not have one number per trial");
     }
     await data.record({ kind: "session", ...place, ...session });
-    for (const [count, trialPlace] of counted) {
+    for (const [count, { trialPlace }] of counted) {
       const shown = session.shown[count - 1];
       await data.record({ kind: "shown", ...trialPlace, shown });
     }

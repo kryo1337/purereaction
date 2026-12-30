@@ -2,99 +2,49 @@ import { existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { buildComparison } from "./lib/comparison.mjs";
 import { liveTrialLimit } from "./lib/ledger.mjs";
 import { readRecords } from "./lib/records.mjs";
 import { replaceSection } from "./lib/results.mjs";
-import { summarize } from "./lib/stats.mjs";
+import { summarize, table } from "./lib/stats.mjs";
+import { dropLimitMs, groupTrials, isKept, labelOf } from "./lib/trials.mjs";
 
-const dropLimitMs = 0.2;
 const dataDir = fileURLToPath(new URL("./data/", import.meta.url));
 
 const sections = {
-  before: {
-    title: "Before any change",
-    commands: [
-      "node run.mjs --plan before",
-      "node report.mjs --section before",
-    ],
+  before: { title: "Before any change" },
+  variants: {
+    title: "The three variants",
+    about: `Three ways to show green and to find out when it was shown, all built from commit 5141e25:
+
+- **variant-a**: the page draws green in the DOM on the first animation frame at or after the planned moment. It takes the start of green from the Element Timing presentation time of an element that it adds in that same frame.
+- **variant-b**: a worker draws green on a canvas. The start of green is estimated: the time of the frame plus a pipeline delay that was measured on the main thread.
+- **variant-c**: the main thread draws green on a canvas right at the planned moment, from a timer. The start of green is the time of the draw plus that measured delay. The canvas is 2D; variant-c-webgl does the same with WebGL.
+
+The page \`current\` is measured again as a control. Its numbers should be close to those in "Before any change".`,
+  },
+  load: {
+    title: "With a busy main thread",
+    about: `The same three variants as in "The three variants", but now other work blocks the main thread of the page around the planned moment of green. The work takes 30 ms: it begins 15 ms before that moment and ends 15 ms after it. A page may then show green late, but the number it shows should still be right, or the page should not record the trial.`,
+  },
+  page: {
+    title: "The finished page",
+    about: `The page of this repository as visitors get it, built from the files as they were at the time of the measurement. It is measured in the same way as the variants.`,
   },
 };
 
-function derive(record, shownLater) {
-  const { key, attempt, trial, target, input, run, robot, page } = record;
-  const place = { target, input, run };
-  const shown = page?.shown ?? shownLater.get(`${key} ${attempt} ${trial}`);
-  const reason =
-    record.reason ?? (shown == null ? "session not finished" : null);
-  if (reason) return { ...place, reason };
-  const green = robot.greenNs / 1e6;
-  const onMonotonic = (pageTime) => pageTime + record.navigationStartMs;
-  const elapsed = (robot.sendBeforeNs - robot.greenNs) / 1e6;
-  const values = { result: shown - elapsed };
-  if (page.exact != null) values.exact = page.exact - elapsed;
-  if (page.onsetMs != null) values.onset = onMonotonic(page.onsetMs) - green;
-  else if (page.wallOnsetMs != null) {
-    values.onset = page.wallOnsetMs + record.wallOffsetMs - green;
-  }
-  if (page.deadlineMs != null) {
-    values.draw = green - onMonotonic(page.deadlineMs);
-  }
-  const gaps = [robot.transitionGapNs, robot.overshootNs];
-  return {
-    ...place,
-    values,
-    dropped: Math.max(...gaps) / 1e6 > dropLimitMs,
-    dropStrict: robot.dropStrict,
-    shownInState: page.shownFrom === "page state",
-    onsetFromDate: page.onsetMs == null && page.wallOnsetMs != null,
-    source: page.source,
-    roundsToShown: page.exact == null ? null : Math.round(page.exact) === shown,
-  };
-}
+const mayRefuse = (records) =>
+  records.some(({ page }) => page && "status" in page);
 
-function groupTrials(records) {
-  const shownLater = new Map(
-    records
-      .filter(({ kind }) => kind === "shown")
-      .map(({ key, attempt, trial, shown }) => [
-        `${key} ${attempt} ${trial}`,
-        shown,
-      ]),
-  );
-  const groups = new Map();
-  for (const { target, inputs } of records[0].runs) {
-    for (const input of [...new Set(inputs)].sort()) {
-      const name = `${target} | ${input === "space" ? "Space" : input}`;
-      if (!groups.has(name)) groups.set(name, { target, input, trials: [] });
-    }
-  }
-  const trials = records
-    .filter(({ kind }) => kind === "trial")
-    .map((record) => derive(record, shownLater));
-  for (const group of groups.values()) {
-    group.trials = trials.filter(
-      ({ target, input }) => target === group.target && input === group.input,
-    );
-  }
-  return new Map([...groups].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-function table(head, rows) {
-  const align = head.map((_, i) => (i < 2 ? "---" : "---:"));
-  return [head, align, ...rows]
-    .map((cells) => `| ${cells.join(" | ")} |`)
-    .join("\n");
-}
-
-const isKept = ({ reason, dropped }) => !reason && !dropped;
-
-function countTable(groups) {
+function countTable(groups, showsRefusals) {
   const rows = [...groups].map(([name, { trials }]) => {
     const complete = trials.filter(({ reason }) => !reason);
+    const refused = trials.filter((trial) => trial.refused).length;
     const counts = [
       new Set(trials.map(({ run }) => run)).size,
       trials.length,
-      trials.length - complete.length,
+      ...(showsRefusals ? [refused] : []),
+      trials.length - complete.length - refused,
       complete.filter(({ dropped }) => dropped).length,
       trials.filter(isKept).length,
       complete.filter(({ dropStrict }) => dropStrict).length,
@@ -107,6 +57,7 @@ function countTable(groups) {
       "input",
       "runs",
       "trials",
+      ...(showsRefusals ? ["not recorded by the page"] : []),
       "failed",
       "dropped",
       "kept",
@@ -150,20 +101,66 @@ function metricTable(groups, metric) {
   );
 }
 
+function listCounts(texts) {
+  const counts = Map.groupBy(texts, (text) => text);
+  return [...counts].map(([text, { length }]) => `- ${length} x ${text}`);
+}
+
 function describeFailures(groups, records) {
-  const counts = new Map();
-  const add = (text) => counts.set(text, (counts.get(text) ?? 0) + 1);
-  for (const { target, input, trials } of groups.values()) {
-    for (const { reason } of trials) {
-      if (reason) add(`${target}, ${input}, trial: ${reason}`);
-    }
-  }
-  for (const { kind, status, key, reason } of records) {
-    if (kind === "run-end" && status === "failed") add(`run ${key}: ${reason}`);
-  }
-  if (!counts.size) return "No trial and no run failed.";
-  const lines = [...counts].map(([text, count]) => `- ${count} x ${text}`);
+  const trials = [...groups.values()]
+    .flatMap((group) => group.trials)
+    .filter(({ reason, refused }) => reason && !refused)
+    .map(({ label, input, reason }) => `${label}, ${input}, trial: ${reason}`);
+  const runs = records
+    .filter(({ kind, status }) => kind === "run-end" && status === "failed")
+    .map(({ key, reason }) => `run ${key}: ${reason}`);
+  const lines = listCounts([...trials, ...runs]);
+  if (!lines.length) return "No trial and no run failed.";
   return ["Failed trials and runs:", "", ...lines].join("\n");
+}
+
+function describeRefusals(groups) {
+  const refused = [...groups.values()]
+    .flatMap(({ trials }) => trials)
+    .filter((trial) => trial.refused)
+    .map(({ label, input, reason }) => `${label}, ${input}: ${reason}`);
+  if (!refused.length) return "The pages refused no trial.";
+  return ["Trials not recorded by the page:", "", ...listCounts(refused)].join(
+    "\n",
+  );
+}
+
+function describeLoad(records) {
+  const loaded = records.filter(({ kind, load }) => kind === "trial" && load);
+  if (!loaded.length) return "";
+  const rows = [...Map.groupBy(loaded, labelOf)]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([label, trials]) => {
+      const ran = trials.filter(({ loadEndMs }) => loadEndMs != null);
+      if (!ran.length) return [label, trials.length, 0, "-", "-", "-", "-"];
+      const begins = ran.map(({ loadBeginMs }) => loadBeginMs);
+      const ends = ran.map(({ loadEndMs }) => loadEndMs);
+      const times = [
+        summarize(begins).median,
+        Math.max(...begins),
+        summarize(ends).median,
+        Math.min(...ends),
+      ];
+      const cells = times.map((value) => value.toFixed(2));
+      return [label, trials.length, ran.length, ...cells];
+    });
+  const head = [
+    "page",
+    "trials",
+    "with load",
+    "begin, median",
+    "latest begin",
+    "end, median",
+    "earliest end",
+  ];
+  return `When the main thread was really busy, as seen by the page itself. The times are relative to the planned moment of green; below 0 is before it.
+
+${table(head, rows, 1)}`;
 }
 
 function describeRounding(groups) {
@@ -188,10 +185,10 @@ function describePoints(records) {
 }
 
 function countByPage(groups, property) {
-  return [...Map.groupBy(groups.values(), ({ target }) => target)]
-    .map(([target, sameTarget]) => [
-      target,
-      sameTarget
+  return [...Map.groupBy(groups.values(), ({ label }) => label)]
+    .map(([label, sameLabel]) => [
+      label,
+      sameLabel
         .flatMap(({ trials }) => trials)
         .filter((trial) => trial[property]).length,
     ])
@@ -201,12 +198,19 @@ function countByPage(groups, property) {
 function describeShownSource(groups) {
   const counts = countByPage(groups, "shownInState");
   if (!counts.length) return "";
-  const pages = counts.map(([target, count]) => `${count} on ${target}`);
+  const pages = counts.map(([label, count]) => `${count} on ${label}`);
   return `Some trials end a session of the page, and then the page shows only the average (${pages.join(", ")}). The number of such a trial comes from the state of the page: it is the whole number that goes into the average.`;
 }
 
+function describeUnfinished(groups) {
+  const counts = countByPage(groups, "shownFromExact");
+  if (!counts.length) return "";
+  const pages = counts.map(([label, count]) => `${count} on ${label}`);
+  return `Some runs stopped before the page had a full list of results, because it refused too many trials. The number of the trials that it did record in these runs (${pages.join(", ")}) is the exact value of the page, rounded in the same way as the page does it.`;
+}
+
 function describeDateOnset(groups) {
-  const pages = countByPage(groups, "onsetFromDate").map(([target]) => target);
+  const pages = countByPage(groups, "onsetFromDate").map(([label]) => label);
   if (!pages.length) return "";
   return `Pages that take this time from \`Date\` (${pages.join(", ")}) give whole milliseconds, always cut down. Their onset error reads 0.5 ms too early on average. The result error does not have this shift, because the press is cut down too.`;
 }
@@ -226,21 +230,9 @@ function describeSources(groups) {
 
 const paragraphs = (...texts) => texts.filter(Boolean).join("\n\n");
 
-function buildReport(records, { title, commands }) {
-  const groups = groupTrials(records);
+function describeMethod(records) {
   const [plan] = records;
-  const chrome = records.find(({ kind }) => kind === "run-start")?.chrome;
-  return `## ${title}
-
-Measured from ${plan.date.slice(0, 16).replace("T", " ")} UTC with ${chrome}. To measure and to write this section again:
-
-\`\`\`sh
-cd bench
-npm ci
-${commands.join("\n")}
-\`\`\`
-
-\`run.mjs\` never overwrites a data file: move the old one away first. After a stop, the same command goes on where it stopped. The robot may make at most ${liveTrialLimit} trials on each live site in total, counted in \`data/live-ledger.json\`. Used trials cannot be measured again: with the old data file moved away, the runs that have trials in the ledger are recorded as failed, without new trials. Commit the ledger together with the data file right after a run.
+  return `\`run.mjs\` never overwrites a data file: move the old one away first. After a stop, the same command goes on where it stopped. The robot may make at most ${liveTrialLimit} trials on each live site in total, counted in \`data/live-ledger.json\`. Used trials cannot be measured again: with the old data file moved away, the runs that have trials in the ledger are recorded as failed, without new trials. Commit the ledger together with the data file right after a run.
 
 A run is a new Chrome with a new profile, one page load, 2 s of rest and then the trials. The robot starts a trial, waits for green, waits 200 ms plus a random 0 to 16.7 ms and presses. It starts and presses with the same input.${describePoints(records)} The runs of all pages take turns, in an order shuffled with seed ${plan.seed}. A run that stops early goes on in a new Chrome. Raw trials: \`data/${plan.name}.jsonl\`.
 
@@ -249,17 +241,46 @@ All values are in ms. "Green" is the time the robot saw the green pixel and "sen
 - **median**, **SD**: of the kept trials. **p95**: 95th percentile of the absolute value.
 - **n**: kept trials. **dropped**: complete trials left out because the robot itself was over ${dropLimitMs} ms late, at the colour change or at the press. **no value**: failed trials, and pages that do not give this value.
 - **median of each run**: shows how stable the result is.
-- **strict rule would drop**: complete trials with any pause of the robot over ${dropLimitMs} ms, also where it does no harm. This rule is not used.
+- **strict rule would drop**: complete trials with any pause of the robot over ${dropLimitMs} ms, also where it does no harm. This rule is not used.`;
+}
 
-${countTable(groups)}
+function describeMethodShortly(records) {
+  const [plan] = records;
+  return `The robot, a run, the limits and the words in the tables are the same as in "Before any change".${describePoints(records)} The runs of all pages take turns, in an order shuffled with seed ${plan.seed}. Raw trials: \`data/${plan.name}.jsonl\`. All values are in ms.`;
+}
 
-${describeFailures(groups, records)}
+const refusalNote = `**not recorded by the page**: trials that the page refused, because it could not tell when green was shown. The page says so and does not count the trial. These trials are not failures of the bench. In the tables below they are part of "no value".`;
+
+function buildReport(records, { title, about, commands }) {
+  const groups = groupTrials(records);
+  const [plan] = records;
+  const chrome = records.find(({ kind }) => kind === "run-start")?.chrome;
+  const showsRefusals = mayRefuse(records);
+  return `## ${title}
+
+${about ? `${about}\n\n` : ""}Measured from ${plan.date.slice(0, 16).replace("T", " ")} UTC with ${chrome}. To measure and to write this section again:
+
+\`\`\`sh
+cd bench
+npm ci
+${commands.join("\n")}
+\`\`\`
+
+${about ? describeMethodShortly(records) : describeMethod(records)}
+
+${paragraphs(
+  showsRefusals && refusalNote,
+  countTable(groups, showsRefusals),
+  describeFailures(groups, records),
+  showsRefusals && describeRefusals(groups),
+  describeLoad(records),
+)}
 
 ### Result error
 
 The number the page shows minus (send - green). Above 0 the page shows too much time, below 0 too little.
 
-${paragraphs(describeShownSource(groups), metricTable(groups, "result"))}
+${paragraphs(describeShownSource(groups), describeUnfinished(groups), metricTable(groups, "result"))}
 
 ### Exact result error
 
@@ -283,31 +304,44 @@ ${metricTable(groups, "draw")}
 `;
 }
 
+const commandsFor = (section) => [
+  `node run.mjs --plan ${section}`,
+  `node report.mjs --section ${section}`,
+];
+
+function buildSection(name, folder) {
+  if (name === "comparison") return buildComparison(folder);
+  if (!sections[name]) throw new Error(`unknown section ${name}`);
+  const file = `${folder}${name}.jsonl`;
+  if (!existsSync(file)) throw new Error(`${file} is missing: measure first`);
+  const settings = { ...sections[name], commands: commandsFor(name) };
+  return buildReport(readRecords(file), settings);
+}
+
+function buildFromFile(file) {
+  const records = readRecords(resolve(file));
+  return buildReport(records, {
+    title: `Data file ${records[0].name}`,
+    commands: [`node report.mjs --data ${file}`],
+  });
+}
+
 const { values: options } = parseArgs({
   options: {
     section: { type: "string" },
     data: { type: "string" },
+    folder: { type: "string" },
     out: { type: "string" },
   },
 });
+const { section, data, folder, out } = options;
 
-if (Boolean(options.section) === Boolean(options.data)) {
+if (Boolean(section) === Boolean(data)) {
   throw new Error("give either --section or --data");
 }
-if (options.section) {
-  const section = sections[options.section];
-  if (!section) throw new Error(`unknown section ${options.section}`);
-  const file = `${dataDir}${options.section}.jsonl`;
-  if (!existsSync(file)) throw new Error(`${file} is missing: measure first`);
-  const text = buildReport(readRecords(file), section);
-  replaceSection(options.section, text);
-  console.log(text);
-} else {
-  const records = readRecords(resolve(options.data));
-  const text = buildReport(records, {
-    title: `Data file ${records[0].name}`,
-    commands: [`node report.mjs --data ${options.data}`],
-  });
-  if (options.out) writeFileSync(resolve(options.out), text);
-  console.log(text);
-}
+const text = data
+  ? buildFromFile(data)
+  : buildSection(section, folder ? `${resolve(folder)}/` : dataDir);
+if (out) writeFileSync(resolve(out), text);
+else if (section && !folder) replaceSection(section, text);
+console.log(text);

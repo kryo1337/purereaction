@@ -9,9 +9,10 @@ import { targets } from "./lib/targets.mjs";
 const dataDir = fileURLToPath(new URL("./data/", import.meta.url));
 const sessionTrials = 5;
 
-const sameInput = (target, input, trials) => ({
+const sameInput = (target, input, trials, load) => ({
   target,
-  name: input,
+  load,
+  name: load ? `${input}-load${load}` : input,
   inputs: () => new Array(trials).fill(input),
 });
 
@@ -23,6 +24,8 @@ const mixedInputs = (target, trials) => ({
       (Math.floor(i / sessionTrials) + round) % 2 ? "click" : "space",
     ),
 });
+
+const variantNames = ["variant-a", "variant-b", "variant-c"];
 
 const plans = {
   before: {
@@ -42,6 +45,25 @@ const plans = {
       sameInput("rival-raf", "space", 20),
     ],
   },
+  variants: {
+    rounds: 5,
+    entries: [
+      ...variantNames.flatMap((name) => [
+        sameInput(name, "click", 20),
+        sameInput(name, "space", 20),
+      ]),
+      sameInput("variant-c-webgl", "click", 10),
+      sameInput("current", "click", 10),
+    ],
+  },
+  load: {
+    rounds: 1,
+    entries: variantNames.map((name) => sameInput(name, "click", 20, 30)),
+  },
+  page: {
+    rounds: 2,
+    entries: [sameInput("page", "click", 20), sameInput("page", "space", 20)],
+  },
 };
 
 const { values: options } = parseArgs({
@@ -51,6 +73,7 @@ const { values: options } = parseArgs({
     inputs: { type: "string", default: "click,space" },
     runs: { type: "string", default: "5" },
     trials: { type: "string", default: "20" },
+    load: { type: "string" },
     out: { type: "string" },
     seed: { type: "string", default: "20261230" },
     retry: { type: "boolean", default: false },
@@ -68,11 +91,15 @@ function wholeNumber(name) {
 function explicitPlan() {
   const inputs = options.inputs.split(",");
   const trials = wholeNumber("trials");
+  const load = options.load === undefined ? undefined : wholeNumber("load");
   const entries = options.targets.split(",").flatMap((name) => {
     if (!targets[name]) throw new Error(`unknown target ${name}`);
+    if (load && !targets[name].announcesDeadline) {
+      throw new Error(`--load does not work with ${name}`);
+    }
     return inputs
       .filter((input) => targets[name].inputs.includes(input))
-      .map((input) => sameInput(name, input, trials));
+      .map((input) => sameInput(name, input, trials, load));
   });
   if (!entries.length) throw new Error("no target supports these inputs");
   return { rounds: wholeNumber("runs"), entries };
@@ -83,6 +110,7 @@ function choosePlan() {
     throw new Error("give either --plan or --targets");
   }
   if (options.targets) return explicitPlan();
+  if (options.load) throw new Error("--load needs --targets");
   const plan = plans[options.plan];
   if (!plan) throw new Error(`unknown plan ${options.plan}`);
   return plan;
