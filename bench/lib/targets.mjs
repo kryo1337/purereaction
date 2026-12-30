@@ -1,7 +1,5 @@
 import { buildRevision, buildWorkingTree } from "./revision.mjs";
 
-const pagesDir = new URL("../pages/", import.meta.url);
-
 const recordTimeoutMs = 6000;
 
 const points = { sample: [240, 400], press: [1040, 400] };
@@ -298,78 +296,6 @@ const freescreentest = {
     }),
 };
 
-const rivalDate = {
-  name: "rival-date",
-  root: () => pagesDir,
-  path: "/rival-date.html",
-  inputs: ["click"],
-  wait: "a83c32",
-  go: "3c9c5a",
-  tolerance: 8,
-  ...points,
-  stage: "#stage",
-  async beforeTrial(page) {
-    if ((await this.read(page)).phase !== "score") return;
-    await page.click("#again");
-    await page.waitForSelector('#stage[data-phase="splash"]');
-  },
-  read: (page) =>
-    page.evaluate(() => {
-      const last = state.trials.at(-1);
-      const heading = document.getElementById("heading").textContent;
-      const visible = state.phase === "result" && /^(\d+) ms$/.exec(heading);
-      return {
-        count: state.trials.length,
-        phase: state.phase,
-        message: heading,
-        shown: visible ? Number(visible[1]) : (last?.result ?? null),
-        shownFrom: visible ? "page text" : "page state",
-        wallOnsetMs: last?.greenDate.getTime() ?? null,
-        wallPressMs: last?.pressDate.getTime() ?? null,
-        greenNowMs: last?.greenNow ?? null,
-        deadlineMs: last?.deadline ?? null,
-      };
-    }),
-};
-
-const rivalRaf = {
-  name: "rival-raf",
-  root: () => pagesDir,
-  path: "/rival-raf.html",
-  inputs: ["click", "space"],
-  wait: "8c3a2a",
-  go: "2a9460",
-  tolerance: 8,
-  ...points,
-  stage: "#pad",
-  probe: { script: watchPad, argument: "#pad" },
-  async beforeTrial(page) {
-    if (!(await this.read(page)).finished) return;
-    await page.locator("#again:enabled").click();
-    await page.waitForSelector("#again", { state: "hidden" });
-  },
-  read: (page) =>
-    page.evaluate(() => {
-      const listed = document.querySelectorAll("#rounds li");
-      const shown = /^(\d+) ms$/.exec(
-        listed.item(listed.length - 1)?.textContent,
-      );
-      const probe = benchProbe.rounds.at(-1);
-      return {
-        count: listed.length,
-        finished: !document.getElementById("again").hidden,
-        message: document.getElementById("heading").textContent,
-        shown: shown && Number(shown[1]),
-        exact: current.press ? current.press - current.onset : null,
-        onsetMs: current.onset,
-        pressMs: current.press,
-        deadlineMs: current.deadline,
-        probeOnsetMs: probe?.onsetMs ?? null,
-        probePressMs: probe?.pressMs ?? null,
-      };
-    }),
-};
-
 export const targets = Object.fromEntries(
   [
     current,
@@ -380,7 +306,5 @@ export const targets = Object.fromEntries(
     finishedPage,
     humanbenchmark,
     freescreentest,
-    rivalDate,
-    rivalRaf,
   ].map((target) => [target.name, target]),
 );

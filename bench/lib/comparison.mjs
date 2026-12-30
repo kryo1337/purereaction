@@ -110,6 +110,8 @@ export function buildComparison(folder) {
 
 The result error is the number the page shows minus the true time from the green pixel to the press. The smaller its absolute value and its SD, the better.
 
+All of this was measured on one machine without a GPU and without a monitor (see "Machine"). Green is a pixel in the memory of a virtual screen, so the values can be different on a real display.
+
 ${table(
   [
     "page",
@@ -128,7 +130,7 @@ ${table(
   measured.flatMap(({ groups }) => groups.map(pageRow)),
 )}
 
-All times are in ms. The words are explained in "Before any change". "Not recorded" counts the trials that the page itself refused, because it could not tell when green was shown. "current, control" is the page \`current\`, measured again together with the variants. "-" means that there is no value.
+All times are in ms. The words are explained in "Before any change". "Not recorded" counts the trials that the page itself refused, because it could not tell when green was shown. \`current\` is the page as it was before this work (commit 36eb664), not the page of today. "current, control" is the same page, measured again together with the variants. "-" means that there is no value.
 
 This section is computed from ${files.join(", ")}. To write it again:
 

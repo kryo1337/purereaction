@@ -23,6 +23,8 @@ export function createInput({
     const isOnStage = stage.contains(e.target);
     hold(e.pointerId, e);
     e.preventDefault();
+    const { activeElement } = document;
+    if (activeElement instanceof HTMLButtonElement) activeElement.blur();
     if (isOnStage) stage.setPointerCapture(e.pointerId);
   }
 

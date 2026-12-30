@@ -17,7 +17,7 @@ const binary = `${buildDir}robot`;
 const throttlePath = "/proc/sys/kernel/sched_rt_runtime_us";
 const savedThrottlePath = "/dev/shm/purereaction-sched_rt_runtime_us";
 
-export const robotPriority = 50;
+const robotPriority = 50;
 
 function compileWhenStale() {
   const built = statSync(binary, { throwIfNoEntry: false });

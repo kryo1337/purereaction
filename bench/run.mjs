@@ -37,14 +37,6 @@ const plans = {
       mixedInputs("freescreentest", 20),
     ],
   },
-  replicas: {
-    rounds: 5,
-    entries: [
-      sameInput("rival-date", "click", 20),
-      sameInput("rival-raf", "click", 20),
-      sameInput("rival-raf", "space", 20),
-    ],
-  },
   variants: {
     rounds: 5,
     entries: [

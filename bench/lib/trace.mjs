@@ -7,7 +7,7 @@ export const traceCategories = [
   "blink.user_timing",
 ];
 
-export const displayedEventName = "Display::FrameDisplayed";
+const displayedEventName = "Display::FrameDisplayed";
 
 const unsafeInteger = /([:[,]\s*)(-?\d{16,})(?=\s*[,}\]])/g;
 

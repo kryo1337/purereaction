@@ -6,7 +6,7 @@ import { startServer } from "./lib/server.mjs";
 const chromePath = "/usr/bin/google-chrome";
 const reactionMs = [225, 185, 210, 250, 195];
 
-export const sessionTrials = reactionMs.length;
+const sessionTrials = reactionMs.length;
 
 export const history = {
   bestFast: 141.6,

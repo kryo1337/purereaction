@@ -1,5 +1,3 @@
 node_modules/
 build/
-traces/
 data/*.partial
-data/scratch*

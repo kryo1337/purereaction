@@ -10,6 +10,7 @@ export async function loadCore() {
   const bytes = await (await readWasm()).arrayBuffer();
   const { instance } = await WebAssembly.instantiate(bytes, {});
   const exp = instance.exports;
+  let lastPress = 0;
 
   function reset() {
     const [high, low] = crypto.getRandomValues(new Uint32Array(2));
@@ -22,11 +23,13 @@ export async function loadCore() {
     reset,
     press(time) {
       const ms = Math.floor(time);
+      lastPress = ms;
       exp.update(ms);
       exp.on_action(1);
       exp.update(ms);
       return STATES[exp.get_state()];
     },
-    deadline: () => exp.get_ready_deadline_ms() >>> 0,
+    deadline: () =>
+      lastPress + ((exp.get_ready_deadline_ms() - lastPress) >>> 0),
   };
 }

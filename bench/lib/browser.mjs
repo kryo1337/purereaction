@@ -26,10 +26,11 @@ export const chromeFlags = [
   `--window-size=${screen.width},${screen.height}`,
   "--enable-unsafe-swiftshader",
   "--use-angle=swiftshader-webgl",
-  ...(proxy
-    ? [`--proxy-server=${proxy}`, "--proxy-bypass-list=localhost;127.0.0.1"]
-    : []),
 ];
+
+const proxyFlags = proxy
+  ? [`--proxy-server=${proxy}`, "--proxy-bypass-list=localhost;127.0.0.1"]
+  : [];
 
 async function readDebuggingPort(profile) {
   const text = await readFile(`${profile}/DevToolsActivePort`, "utf8").catch(
@@ -38,14 +39,15 @@ async function readDebuggingPort(profile) {
   return text.includes("\n") ? Number(text.split("\n")[0]) : 0;
 }
 
-export async function launchBrowser(display, own, flags = chromeFlags) {
+export async function launchBrowser(display, own) {
   const profile = mkdtempSync("/dev/shm/purereaction-bench-");
   own(() => rm(profile, { recursive: true, force: true, maxRetries: 10 }));
   const child = spawnPinned(
     browserCpus,
     chromePath,
     [
-      ...flags,
+      ...chromeFlags,
+      ...proxyFlags,
       `--user-data-dir=${profile}`,
       "--remote-debugging-port=0",
       "about:blank",

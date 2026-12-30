@@ -12,16 +12,21 @@ import { dropLimitMs, groupTrials, isKept, labelOf } from "./lib/trials.mjs";
 const dataDir = fileURLToPath(new URL("./data/", import.meta.url));
 
 const sections = {
-  before: { title: "Before any change" },
+  before: {
+    title: "Before any change",
+    note: `The page \`current\` is the page as it was before this work (commit 36eb664), not the page of today.`,
+  },
   variants: {
     title: "The three variants",
     about: `Three ways to show green and to find out when it was shown, all built from commit 5141e25:
 
 - **variant-a**: the page draws green in the DOM on the first animation frame at or after the planned moment. It takes the start of green from the Element Timing presentation time of an element that it adds in that same frame.
 - **variant-b**: a worker draws green on a canvas. The start of green is estimated: the time of the frame plus a pipeline delay that was measured on the main thread.
-- **variant-c**: the main thread draws green on a canvas right at the planned moment, from a timer. The start of green is the time of the draw plus that measured delay. The canvas is 2D; variant-c-webgl does the same with WebGL.
+- **variant-c**: the main thread draws green on a canvas right at the planned moment, from a timer. The start of green is the time of the draw plus the part of that delay that comes after the draw. The canvas is 2D; variant-c-webgl does the same with WebGL.
 
-The page \`current\` is measured again as a control. Its numbers should be close to those in "Before any change".`,
+The page \`current\` is measured again as a control. Its numbers should be close to those in "Before any change".
+
+To try the three variants by hand, run \`PORT=3000 node server.mjs\` in the root of the repository and open \`http://localhost:3000/bench/variants/index.html?variant=a\`, or \`b\` or \`c\`. For variant-c-webgl, add \`&ctx=webgl\` to \`c\`.`,
   },
   load: {
     title: "With a busy main thread",
@@ -251,14 +256,14 @@ function describeMethodShortly(records) {
 
 const refusalNote = `**not recorded by the page**: trials that the page refused, because it could not tell when green was shown. The page says so and does not count the trial. These trials are not failures of the bench. In the tables below they are part of "no value".`;
 
-function buildReport(records, { title, about, commands }) {
+function buildReport(records, { title, note, about, commands }) {
   const groups = groupTrials(records);
   const [plan] = records;
   const chrome = records.find(({ kind }) => kind === "run-start")?.chrome;
   const showsRefusals = mayRefuse(records);
   return `## ${title}
 
-${about ? `${about}\n\n` : ""}Measured from ${plan.date.slice(0, 16).replace("T", " ")} UTC with ${chrome}. To measure and to write this section again:
+${note ? `${note}\n\n` : ""}${about ? `${about}\n\n` : ""}Measured from ${plan.date.slice(0, 16).replace("T", " ")} UTC with ${chrome}. To measure and to write this section again:
 
 \`\`\`sh
 cd bench

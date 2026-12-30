@@ -1,4 +1,4 @@
-export function percentile(values, fraction) {
+function percentile(values, fraction) {
   const sorted = [...values].sort((a, b) => a - b);
   const position = (sorted.length - 1) * fraction;
   const lower = Math.floor(position);

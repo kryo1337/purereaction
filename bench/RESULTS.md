@@ -6,6 +6,8 @@
 
 The result error is the number the page shows minus the true time from the green pixel to the press. The smaller its absolute value and its SD, the better.
 
+All of this was measured on one machine without a GPU and without a monitor (see "Machine"). Green is a pixel in the memory of a virtual screen, so the values can be different on a real display.
+
 | page | input | result error median | SD | p95 | onset error median | draw latency median | kept | dropped | not recorded | failed | wrong |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | current | click | -12.59 | 0.74 | 13.65 | 12.26 | 11.78 | 100 | 0 | 0 | 0 | 100 |
@@ -25,7 +27,7 @@ The result error is the number the page shows minus the true time from the green
 | variant-b, 30 ms load | click | -1.77 | 0.53 | 2.47 | 1.57 | 14.20 | 20 | 0 | 0 | 0 | 0 |
 | variant-c, 30 ms load | click | -1.64 | 0.32 | 2.27 | 1.36 | 17.08 | 20 | 0 | 0 | 0 | 0 |
 
-All times are in ms. The words are explained in "Before any change". "Not recorded" counts the trials that the page itself refused, because it could not tell when green was shown. "current, control" is the page `current`, measured again together with the variants. "-" means that there is no value.
+All times are in ms. The words are explained in "Before any change". "Not recorded" counts the trials that the page itself refused, because it could not tell when green was shown. `current` is the page as it was before this work (commit 36eb664), not the page of today. "current, control" is the same page, measured again together with the variants. "-" means that there is no value.
 
 This section is computed from `data/before.jsonl`, `data/variants.jsonl`, `data/load.jsonl`. To write it again:
 
@@ -53,9 +55,9 @@ Out: variant-c (2 wrong results). The winner is **variant-a**, decided by the me
 
 The two wrong results of variant-c are real, not slips of the robot. In these two
 trials green reached the screen 14.5 and 19.9 ms after the page had drawn it. The
-usual time is about 2 ms. Variant-c adds a fixed delay to the time of its draw, so
-it cannot see that a frame was shown late. Variant-a gets the time of the frame
-itself.
+usual time is about 2 ms. Variant-c adds a fixed delay to the time of its draw. Its
+check for late frames leaves room for one to two refreshes, so it missed these
+two. Variant-a gets the time of the frame itself.
 
 ## Calibration
 
@@ -275,6 +277,8 @@ When the gaps over 0.2 ms start, all 320 trials:
 
 ## Before any change
 
+The page `current` is the page as it was before this work (commit 36eb664), not the page of today.
+
 Measured from 2026-12-30 09:59 UTC with Chrome/159.0.8154.112. To measure and to write this section again:
 
 ```sh
@@ -369,9 +373,11 @@ Three ways to show green and to find out when it was shown, all built from commi
 
 - **variant-a**: the page draws green in the DOM on the first animation frame at or after the planned moment. It takes the start of green from the Element Timing presentation time of an element that it adds in that same frame.
 - **variant-b**: a worker draws green on a canvas. The start of green is estimated: the time of the frame plus a pipeline delay that was measured on the main thread.
-- **variant-c**: the main thread draws green on a canvas right at the planned moment, from a timer. The start of green is the time of the draw plus that measured delay. The canvas is 2D; variant-c-webgl does the same with WebGL.
+- **variant-c**: the main thread draws green on a canvas right at the planned moment, from a timer. The start of green is the time of the draw plus the part of that delay that comes after the draw. The canvas is 2D; variant-c-webgl does the same with WebGL.
 
 The page `current` is measured again as a control. Its numbers should be close to those in "Before any change".
+
+To try the three variants by hand, run `PORT=3000 node server.mjs` in the root of the repository and open `http://localhost:3000/bench/variants/index.html?variant=a`, or `b` or `c`. For variant-c-webgl, add `&ctx=webgl` to `c`.
 
 Measured from 2026-12-30 15:34 UTC with Chrome/159.0.8154.112. To measure and to write this section again:
 
@@ -591,7 +597,12 @@ node lang/report.mjs
 These commands use the compiled files in `lang/` and the shipped `reaction.wasm`. To compile them again, first run
 `npm ci` in the root of the repository, which installs esbuild. Then run
 `node lang/build.mjs` in `bench/`. It needs clang, wasm-ld, wat2wasm and rustc with the
-target `wasm32-unknown-unknown`.
+target `wasm32-unknown-unknown`. It does not compile the Blood version. For that,
+run this in `bench/lang/blood/`:
+
+```sh
+blood build reaction --target=wasm32 --emit=cdylib --opt=z --lto=full -o ../blood.wasm
+```
 
 Blood, Rust and C were compiled for small size: Blood with `--opt=z --lto=full`,
 Rust with `opt-level=z` and `lto=fat`, C with `-Oz`. The WebAssembly text was not
@@ -635,5 +646,6 @@ Builds for speed were timed as well, in a second run of the same test
 (`data/lang-speed.json`): Rust with `opt-level=3`, C with `-O3` and Blood with
 `--opt=3`. They were not faster than the small builds: 10.6, 10.9 and 20.0 ns for a
 pair with presses. A Blood version that only touches the fields it needs took
-16.1 ns. Blood 0.0.23 adds a guard to every exported function, and it cannot be
-turned off.
+16.0 ns. Blood 0.0.23 adds a guard to every exported function, and it cannot be
+turned off. These four builds and the source of the lean Blood version, also built
+with `--opt=3`, are not in the repository; only their times are.

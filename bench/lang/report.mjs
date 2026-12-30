@@ -120,7 +120,12 @@ node lang/report.mjs
 These commands use the compiled files in \`lang/\` and the shipped \`reaction.wasm\`. To compile them again, first run
 \`npm ci\` in the root of the repository, which installs esbuild. Then run
 \`node lang/build.mjs\` in \`bench/\`. It needs clang, wasm-ld, wat2wasm and rustc with the
-target \`wasm32-unknown-unknown\`.
+target \`wasm32-unknown-unknown\`. It does not compile the Blood version. For that,
+run this in \`bench/lang/blood/\`:
+
+\`\`\`sh
+blood build reaction --target=wasm32 --emit=cdylib --opt=z --lto=full -o ../blood.wasm
+\`\`\`
 
 Blood, Rust and C were compiled for small size: Blood with \`--opt=z --lto=full\`,
 Rust with \`opt-level=z\` and \`lto=fat\`, C with \`-Oz\`. The WebAssembly text was not
