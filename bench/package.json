@@ -1,0 +1,12 @@
+{
+  "name": "purereaction-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "calibrate": "node calibrate.mjs",
+    "table": "node calibrate.mjs --table"
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  }
+}

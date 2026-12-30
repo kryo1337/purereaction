@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench calibration</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      #stage {
+        height: 100%;
+        background: #202830;
+        color: #ffffff;
+        font: 32px sans-serif;
+      }
+      #stage.wait {
+        background: #c02020;
+      }
+      #stage.go {
+        background: #20c040;
+      }
+      #label {
+        padding: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><div id="label"></div></div>
+    <script>
+      const stage = document.getElementById("stage");
+      const label = document.getElementById("label");
+      const trials = [];
+      let state = "idle";
+      let current = null;
+
+      function describePress(event, handlerTime) {
+        return {
+          type: event.type,
+          timeStamp: event.timeStamp,
+          handler: handlerTime,
+          isTrusted: event.isTrusted,
+          hasFocus: document.hasFocus(),
+        };
+      }
+
+      function numericFields(entry) {
+        const fields = {};
+        for (const name in entry) {
+          if (typeof entry[name] === "number") fields[name] = entry[name];
+        }
+        return fields;
+      }
+
+      function start(press) {
+        const index = trials.length;
+        current = { index, start: press, waitMs: 1000 + Math.random() * 1000 };
+        trials.push(current);
+        performance.mark("bench-start-" + index);
+        state = "wait";
+        label.replaceChildren();
+        stage.className = "wait";
+        setTimeout(() => requestAnimationFrame(go), current.waitMs);
+      }
+
+      function go(frameTime) {
+        if (state !== "wait") return;
+        const node = document.createElement("div");
+        node.setAttribute("elementtiming", "go-" + current.index);
+        node.textContent = "Press now";
+        stage.className = "go";
+        label.replaceChildren(node);
+        current.change = performance.now();
+        current.frame = frameTime;
+        performance.mark("bench-go-" + current.index);
+        state = "go";
+      }
+
+      function finish(press) {
+        current.press = press;
+        performance.mark("bench-press-" + current.index);
+        state = "idle";
+        setTimeout(() => {
+          label.replaceChildren();
+          stage.className = "";
+        }, 100);
+      }
+
+      function onPress(event) {
+        const handlerTime = performance.now();
+        if (
+          event.type === "keydown" &&
+          (event.code !== "Space" || event.repeat)
+        )
+          return;
+        event.preventDefault();
+        const press = describePress(event, handlerTime);
+        if (state === "idle") start(press);
+        else if (state === "go") finish(press);
+        else current.early = press;
+      }
+
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const trial = trials[Number(entry.identifier.slice(3))];
+          trial.element = numericFields(entry);
+        }
+      }).observe({ type: "element", buffered: true });
+
+      addEventListener("pointerdown", onPress);
+      addEventListener("keydown", onPress);
+    </script>
+  </body>
+</html>
