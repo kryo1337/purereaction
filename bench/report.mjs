@@ -1,14 +1,14 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { liveTrialLimit } from "./lib/ledger.mjs";
 import { readRecords } from "./lib/records.mjs";
+import { replaceSection } from "./lib/results.mjs";
 import { summarize } from "./lib/stats.mjs";
 
 const dropLimitMs = 0.2;
 const dataDir = fileURLToPath(new URL("./data/", import.meta.url));
-const resultsFile = new URL("./RESULTS.md", import.meta.url);
 
 const sections = {
   before: {
@@ -281,23 +281,6 @@ Green minus the moment the page had planned for green.
 
 ${metricTable(groups, "draw")}
 `;
-}
-
-function replaceSection(name, text) {
-  const start = `<!-- ${name}:start -->`;
-  const end = `<!-- ${name}:end -->`;
-  const results = readFileSync(resultsFile, "utf8");
-  const from = results.indexOf(start);
-  const to = results.indexOf(end);
-  if (from < 0 !== to < 0 || to < from) {
-    throw new Error(`the ${name} markers in RESULTS.md are damaged`);
-  }
-  const section = `${start}\n\n${text}\n${end}`;
-  const next =
-    from < 0
-      ? `${results.trimEnd()}\n\n${section}\n`
-      : results.slice(0, from) + section + results.slice(to + end.length);
-  writeFileSync(resultsFile, next);
 }
 
 const { values: options } = parseArgs({
