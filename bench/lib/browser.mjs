@@ -100,3 +100,15 @@ export async function monotonicClock(page) {
     originHighMs: Math.min(...brackets.map((bracket) => bracket.high)),
   };
 }
+
+export function wallClockOffsetMs() {
+  let smallest = Infinity;
+  for (let i = 0; i < 5; i++) {
+    const previous = Date.now();
+    let current = previous;
+    while (current === previous) current = Date.now();
+    const at = Number(process.hrtime.bigint()) / 1e6;
+    smallest = Math.min(smallest, at - current);
+  }
+  return smallest;
+}

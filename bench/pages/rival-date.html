@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Replica: Date in the state update</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: sans-serif;
+      }
+      #stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        background: #3a4048;
+        color: #ffffff;
+      }
+      #stage[data-phase="waiting"] {
+        background: #a83c32;
+      }
+      #stage[data-phase="go"] {
+        background: #3c9c5a;
+      }
+      #heading {
+        font-size: 48px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage" data-phase="splash">
+      <div id="heading">Press to start</div>
+      <p id="detail"></p>
+      <button id="again" type="button" hidden>Again</button>
+    </div>
+    <script>
+      const stage = document.getElementById("stage");
+      const heading = document.getElementById("heading");
+      const detail = document.getElementById("detail");
+      const again = document.getElementById("again");
+      const sessionTrials = 5;
+      const initial = { phase: "splash", trials: [] };
+      let state = initial;
+      let timer = 0;
+
+      const nextTrial = () => ({
+        waitMs: Math.floor(2500 + Math.random() * 2500),
+      });
+
+      function reduce(before, action) {
+        if (action === "reset") return initial;
+        if (action === "green") {
+          const greenDate = new Date();
+          const trial = {
+            ...before.trial,
+            greenDate,
+            greenNow: performance.now(),
+          };
+          return { ...before, phase: "go", trial };
+        }
+        if (before.phase === "waiting") return { ...before, phase: "early" };
+        if (before.phase === "score") return before;
+        if (before.phase !== "go") {
+          return { ...before, phase: "waiting", trial: nextTrial() };
+        }
+        const pressDate = new Date();
+        const result = pressDate.getTime() - before.trial.greenDate.getTime();
+        const trials = [
+          ...before.trials,
+          { ...before.trial, pressDate, result },
+        ];
+        const phase = trials.length >= sessionTrials ? "score" : "result";
+        return { phase, trials };
+      }
+
+      function render() {
+        const { phase, trials } = state;
+        const sum = trials.reduce((total, { result }) => total + result, 0);
+        const texts = {
+          splash: ["Press to start", ""],
+          waiting: ["Wait", ""],
+          go: ["Now", ""],
+          early: ["Too early", "Press to try again"],
+          result: [`${trials.at(-1)?.result} ms`, "Press for the next one"],
+          score: [`Average ${(sum / trials.length).toFixed()} ms`, ""],
+        };
+        stage.dataset.phase = phase;
+        [heading.textContent, detail.textContent] = texts[phase];
+        again.hidden = phase !== "score";
+      }
+
+      function update(action) {
+        const before = state;
+        state = reduce(before, action);
+        if (state === before) return;
+        render();
+        clearTimeout(timer);
+        if (state.phase !== "waiting") return;
+        state.trial.deadline = performance.now() + state.trial.waitMs;
+        timer = setTimeout(
+          () => scheduler.port2.postMessage(null),
+          state.trial.waitMs,
+        );
+      }
+
+      const scheduler = new MessageChannel();
+      scheduler.port1.onmessage = () => {
+        if (state.phase === "waiting") update("green");
+      };
+
+      function onPress(event) {
+        if (event.target === again) return;
+        queueMicrotask(() => update("press"));
+      }
+
+      stage.addEventListener("mousedown", onPress);
+      stage.addEventListener("touchstart", onPress, { passive: true });
+      again.addEventListener("click", () => update("reset"));
+    </script>
+  </body>
+</html>
