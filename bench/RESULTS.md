@@ -1,5 +1,62 @@
 # Bench results
 
+<!-- comparison:start -->
+
+## Comparison
+
+The result error is the number the page shows minus the true time from the green pixel to the press. The smaller its absolute value and its SD, the better.
+
+| page | input | result error median | SD | p95 | onset error median | draw latency median | kept | dropped | not recorded | failed | wrong |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | -12.59 | 0.74 | 13.65 | 12.26 | 11.78 | 100 | 0 | 0 | 0 | 100 |
+| current | Space | -12.51 | 0.72 | 13.56 | 12.23 | 13.76 | 100 | 0 | 0 | 0 | 100 |
+| freescreentest | click | 5.93 | 1.06 | 8.07 | -6.24 | - | 50 | 0 | 0 | 0 | 2 |
+| freescreentest | Space | 6.15 | 1.13 | 8.62 | -6.39 | - | 50 | 0 | 0 | 0 | 4 |
+| humanbenchmark | click | 8.63 | 1.75 | 11.47 | -7.25 | - | 100 | 0 | 0 | 0 | 63 |
+| current, control | click | -12.15 | 0.69 | 12.86 | 11.92 | 13.63 | 49 | 1 | 0 | 0 | 49 |
+| variant-a | click | -0.81 | 0.49 | 1.47 | 0.49 | 14.39 | 100 | 0 | 0 | 0 | 0 |
+| variant-a | Space | -0.71 | 0.42 | 1.38 | 0.48 | 14.59 | 99 | 1 | 0 | 0 | 0 |
+| variant-b | click | -1.69 | 0.79 | 2.51 | 1.37 | 10.66 | 100 | 0 | 0 | 0 | 0 |
+| variant-b | Space | -1.77 | 0.64 | 2.89 | 1.46 | 11.98 | 100 | 0 | 0 | 0 | 0 |
+| variant-c | click | -1.31 | 1.57 | 2.13 | 1.23 | 3.08 | 100 | 0 | 0 | 0 | 1 |
+| variant-c | Space | -1.43 | 1.86 | 2.28 | 1.27 | 3.21 | 100 | 0 | 0 | 0 | 1 |
+| variant-c-webgl | click | 2.76 | 1.83 | 4.71 | -3.05 | 7.48 | 49 | 1 | 0 | 0 | 1 |
+| variant-a, 30 ms load | click | -0.61 | 0.36 | 1.40 | 0.49 | 20.76 | 19 | 1 | 0 | 0 | 0 |
+| variant-b, 30 ms load | click | -1.77 | 0.53 | 2.47 | 1.57 | 14.20 | 20 | 0 | 0 | 0 | 0 |
+| variant-c, 30 ms load | click | -1.64 | 0.32 | 2.27 | 1.36 | 17.08 | 20 | 0 | 0 | 0 | 0 |
+
+All times are in ms. The words are explained in "Before any change". "Not recorded" counts the trials that the page itself refused, because it could not tell when green was shown. "current, control" is the page `current`, measured again together with the variants. "-" means that there is no value.
+
+This section is computed from `data/before.jsonl`, `data/variants.jsonl`, `data/load.jsonl`. To write it again:
+
+```sh
+cd bench
+node report.mjs --section comparison
+```
+
+### The choice
+
+This rule was fixed before the measurement: "The winner has the smallest absolute median result error, over click and Space together. When two are within 0.5 ms of each other, the smaller SD wins. A variant that ever records a wrong result as valid loses."
+
+A wrong result is a kept trial, with or without load, that the page recorded as valid and whose result error is over 8.33 ms, in either direction. That is half a refresh at 60 Hz. The median, SD, p95 and n below are from the trials without load.
+
+| variant | median | SD | p95 | n | wrong plain | wrong with load |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| variant-a | -0.76 | 0.45 | 1.41 | 199 | 0 | 0 |
+| variant-b | -1.73 | 0.72 | 2.76 | 200 | 0 | 0 |
+| variant-c | -1.38 | 1.72 | 2.25 | 200 | 2 | 0 |
+| variant-c-webgl (not a candidate) | 2.76 | 1.83 | 4.71 | 49 | 1 | - |
+
+Out: variant-c (2 wrong results). The winner is **variant-a**, decided by the median: no other variant that is left has an absolute median within 0.5 ms of it.
+
+<!-- comparison:end -->
+
+The two wrong results of variant-c are real, not slips of the robot. In these two
+trials green reached the screen 14.5 and 19.9 ms after the page had drawn it. The
+usual time is about 2 ms. Variant-c adds a fixed delay to the time of its draw, so
+it cannot see that a frame was shown late. Variant-a gets the time of the frame
+itself.
+
 ## Calibration
 
 A robot watches one pixel of a virtual screen. When the pixel turns green it
@@ -303,3 +360,269 @@ Green minus the moment the page had planned for green.
 | humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
 
 <!-- before:end -->
+
+<!-- variants:start -->
+
+## The three variants
+
+Three ways to show green and to find out when it was shown, all built from commit 5141e25:
+
+- **variant-a**: the page draws green in the DOM on the first animation frame at or after the planned moment. It takes the start of green from the Element Timing presentation time of an element that it adds in that same frame.
+- **variant-b**: a worker draws green on a canvas. The start of green is estimated: the time of the frame plus a pipeline delay that was measured on the main thread.
+- **variant-c**: the main thread draws green on a canvas right at the planned moment, from a timer. The start of green is the time of the draw plus that measured delay. The canvas is 2D; variant-c-webgl does the same with WebGL.
+
+The page `current` is measured again as a control. Its numbers should be close to those in "Before any change".
+
+Measured from 2026-12-30 15:34 UTC with Chrome/159.0.8154.112. To measure and to write this section again:
+
+```sh
+cd bench
+npm ci
+node run.mjs --plan variants
+node report.mjs --section variants
+```
+
+The robot, a run, the limits and the words in the tables are the same as in "Before any change". The robot watches the screen pixel at x 240, y 400 and presses at x 1040, y 400, on every page. The runs of all pages take turns, in an order shuffled with seed 20261230. Raw trials: `data/variants.jsonl`. All values are in ms.
+
+**not recorded by the page**: trials that the page refused, because it could not tell when green was shown. The page says so and does not count the trial. These trials are not failures of the bench. In the tables below they are part of "no value".
+
+| page | input | runs | trials | not recorded by the page | failed | dropped | kept | strict rule would drop |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | 5 | 50 | 0 | 0 | 1 | 49 | 48 |
+| variant-a | click | 5 | 100 | 0 | 0 | 0 | 100 | 98 |
+| variant-a | Space | 5 | 100 | 0 | 0 | 1 | 99 | 99 |
+| variant-b | click | 5 | 100 | 0 | 0 | 0 | 100 | 100 |
+| variant-b | Space | 5 | 100 | 0 | 0 | 0 | 100 | 98 |
+| variant-c | click | 5 | 100 | 0 | 0 | 0 | 100 | 99 |
+| variant-c | Space | 5 | 100 | 0 | 0 | 0 | 100 | 98 |
+| variant-c-webgl | click | 5 | 50 | 0 | 0 | 1 | 49 | 50 |
+
+No trial and no run failed.
+
+The pages refused no trial.
+
+### Result error
+
+The number the page shows minus (send - green). Above 0 the page shows too much time, below 0 too little.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | -12.15 | 0.69 | 12.86 | 49 | 1 | 0 | -11.94, -12.17, -11.94, -12.05, -12.33 |
+| variant-a | click | -0.81 | 0.49 | 1.47 | 100 | 0 | 0 | -0.81, -0.91, -0.78, -0.78, -0.81 |
+| variant-a | Space | -0.71 | 0.42 | 1.38 | 99 | 1 | 0 | -0.73, -0.79, -0.45, -0.61, -0.80 |
+| variant-b | click | -1.69 | 0.79 | 2.51 | 100 | 0 | 0 | -1.93, -1.81, -1.17, -1.77, -1.57 |
+| variant-b | Space | -1.77 | 0.64 | 2.89 | 100 | 0 | 0 | -2.04, -2.01, -1.49, -1.63, -1.82 |
+| variant-c | click | -1.31 | 1.57 | 2.13 | 100 | 0 | 0 | -1.18, -1.40, -1.28, -1.37, -1.22 |
+| variant-c | Space | -1.43 | 1.86 | 2.28 | 100 | 0 | 0 | -1.39, -1.27, -1.48, -1.26, -1.53 |
+| variant-c-webgl | click | 2.76 | 1.83 | 4.71 | 49 | 1 | 0 | 2.74, 2.93, 2.69, 2.50, 3.41 |
+
+### Exact result error
+
+The same with the value the page has before rounding. Pages that only work with whole milliseconds have no such value.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | -12.23 | 0.69 | 12.99 | 49 | 1 | 0 | -12.12, -12.32, -12.23, -12.16, -12.40 |
+| variant-a | click | -0.83 | 0.38 | 1.25 | 100 | 0 | 0 | -0.78, -0.88, -0.73, -0.81, -0.87 |
+| variant-a | Space | -0.70 | 0.33 | 1.23 | 99 | 1 | 0 | -0.83, -0.75, -0.58, -0.66, -0.75 |
+| variant-b | click | -1.68 | 0.68 | 2.41 | 100 | 0 | 0 | -1.76, -1.99, -1.04, -1.69, -1.58 |
+| variant-b | Space | -1.74 | 0.54 | 2.56 | 100 | 0 | 0 | -1.91, -1.93, -1.41, -1.69, -1.74 |
+| variant-c | click | -1.32 | 1.56 | 1.93 | 100 | 0 | 0 | -1.20, -1.37, -1.25, -1.38, -1.34 |
+| variant-c | Space | -1.41 | 1.84 | 2.08 | 100 | 0 | 0 | -1.44, -1.35, -1.51, -1.27, -1.48 |
+| variant-c-webgl | click | 2.87 | 1.87 | 4.64 | 49 | 1 | 0 | 2.88, 3.10, 2.47, 2.50, 3.19 |
+
+In 700 of 700 trials with an exact value, that value rounds to the number the page shows.
+
+### Onset error
+
+The time the page takes as the start of green, minus green. Below 0 the page starts its clock too early.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | 11.92 | 0.62 | 12.52 | 49 | 1 | 0 | 11.91, 11.91, 11.77, 12.03, 11.99 |
+| variant-a | click | 0.49 | 0.11 | 0.62 | 100 | 0 | 0 | 0.53, 0.50, 0.45, 0.47, 0.52 |
+| variant-a | Space | 0.48 | 0.10 | 0.66 | 99 | 1 | 0 | 0.51, 0.46, 0.46, 0.47, 0.53 |
+| variant-b | click | 1.37 | 0.60 | 2.00 | 100 | 0 | 0 | 1.58, 1.64, 1.03, 1.30, 1.34 |
+| variant-b | Space | 1.46 | 0.42 | 2.07 | 100 | 0 | 0 | 1.61, 1.72, 1.38, 1.38, 1.42 |
+| variant-c | click | 1.23 | 1.53 | 1.58 | 100 | 0 | 0 | 1.23, 1.33, 1.18, 1.22, 1.20 |
+| variant-c | Space | 1.27 | 1.84 | 1.62 | 100 | 0 | 0 | 1.25, 1.28, 1.26, 1.23, 1.42 |
+| variant-c-webgl | click | -3.05 | 1.89 | 4.76 | 49 | 1 | 0 | -3.03, -3.10, -2.87, -2.62, -3.37 |
+
+Where the pages took this time from:
+
+- variant-a, click: 100 x presentation
+- variant-a, Space: 100 x presentation
+- variant-b, click: 100 x estimate
+- variant-b, Space: 100 x estimate
+- variant-c, click: 100 x draw+estimate, off by up to one refresh
+- variant-c, Space: 100 x draw+estimate, off by up to one refresh
+- variant-c-webgl, click: 50 x draw+estimate, off by up to one refresh
+
+### Draw latency
+
+Green minus the moment the page had planned for green.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | 13.63 | 5.22 | 20.67 | 49 | 1 | 0 | 7.06, 19.43, 8.04, 15.79, 13.80 |
+| variant-a | click | 14.39 | 5.00 | 22.52 | 100 | 0 | 0 | 14.94, 16.05, 11.66, 12.95, 15.81 |
+| variant-a | Space | 14.59 | 5.18 | 23.00 | 99 | 1 | 0 | 15.75, 12.82, 13.83, 14.76, 16.26 |
+| variant-b | click | 10.66 | 4.62 | 18.48 | 100 | 0 | 0 | 12.25, 11.09, 8.31, 10.04, 13.89 |
+| variant-b | Space | 11.98 | 4.99 | 18.98 | 100 | 0 | 0 | 8.36, 11.85, 11.25, 13.59, 10.55 |
+| variant-c | click | 3.08 | 1.62 | 3.95 | 100 | 0 | 0 | 3.29, 2.90, 2.92, 2.98, 3.22 |
+| variant-c | Space | 3.21 | 1.84 | 4.10 | 100 | 0 | 0 | 3.40, 3.17, 3.21, 3.16, 3.11 |
+| variant-c-webgl | click | 7.48 | 1.84 | 9.28 | 49 | 1 | 0 | 7.62, 7.42, 7.20, 7.27, 7.92 |
+
+<!-- variants:end -->
+
+<!-- load:start -->
+
+## With a busy main thread
+
+The same three variants as in "The three variants", but now other work blocks the main thread of the page around the planned moment of green. The work takes 30 ms: it begins 15 ms before that moment and ends 15 ms after it. A page may then show green late, but the number it shows should still be right, or the page should not record the trial.
+
+Measured from 2026-12-30 16:15 UTC with Chrome/159.0.8154.112. To measure and to write this section again:
+
+```sh
+cd bench
+npm ci
+node run.mjs --plan load
+node report.mjs --section load
+```
+
+The robot, a run, the limits and the words in the tables are the same as in "Before any change". The robot watches the screen pixel at x 240, y 400 and presses at x 1040, y 400, on every page. The runs of all pages take turns, in an order shuffled with seed 20261230. Raw trials: `data/load.jsonl`. All values are in ms.
+
+**not recorded by the page**: trials that the page refused, because it could not tell when green was shown. The page says so and does not count the trial. These trials are not failures of the bench. In the tables below they are part of "no value".
+
+| page | input | runs | trials | not recorded by the page | failed | dropped | kept | strict rule would drop |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| variant-a, 30 ms load | click | 1 | 20 | 0 | 0 | 1 | 19 | 20 |
+| variant-b, 30 ms load | click | 1 | 20 | 0 | 0 | 0 | 20 | 20 |
+| variant-c, 30 ms load | click | 1 | 20 | 0 | 0 | 0 | 20 | 20 |
+
+No trial and no run failed.
+
+The pages refused no trial.
+
+When the main thread was really busy, as seen by the page itself. The times are relative to the planned moment of green; below 0 is before it.
+
+| page | trials | with load | begin, median | latest begin | end, median | earliest end |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| variant-a, 30 ms load | 20 | 20 | -15.29 | -14.73 | 15.00 | 15.00 |
+| variant-b, 30 ms load | 20 | 20 | -15.15 | -14.80 | 15.00 | 15.00 |
+| variant-c, 30 ms load | 20 | 20 | -15.04 | -14.30 | 15.00 | 15.00 |
+
+### Result error
+
+The number the page shows minus (send - green). Above 0 the page shows too much time, below 0 too little.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| variant-a, 30 ms load | click | -0.61 | 0.36 | 1.40 | 19 | 1 | 0 | -0.61 |
+| variant-b, 30 ms load | click | -1.77 | 0.53 | 2.47 | 20 | 0 | 0 | -1.77 |
+| variant-c, 30 ms load | click | -1.64 | 0.32 | 2.27 | 20 | 0 | 0 | -1.64 |
+
+### Exact result error
+
+The same with the value the page has before rounding. Pages that only work with whole milliseconds have no such value.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| variant-a, 30 ms load | click | -0.82 | 0.32 | 1.20 | 19 | 1 | 0 | -0.82 |
+| variant-b, 30 ms load | click | -1.75 | 0.44 | 2.57 | 20 | 0 | 0 | -1.75 |
+| variant-c, 30 ms load | click | -1.52 | 0.34 | 2.17 | 20 | 0 | 0 | -1.52 |
+
+In 60 of 60 trials with an exact value, that value rounds to the number the page shows.
+
+### Onset error
+
+The time the page takes as the start of green, minus green. Below 0 the page starts its clock too early.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| variant-a, 30 ms load | click | 0.49 | 0.20 | 0.80 | 19 | 1 | 0 | 0.49 |
+| variant-b, 30 ms load | click | 1.57 | 0.36 | 2.14 | 20 | 0 | 0 | 1.57 |
+| variant-c, 30 ms load | click | 1.36 | 0.17 | 1.51 | 20 | 0 | 0 | 1.36 |
+
+Where the pages took this time from:
+
+- variant-a, 30 ms load, click: 20 x presentation
+- variant-b, 30 ms load, click: 20 x estimate
+- variant-c, 30 ms load, click: 20 x draw+estimate, off by up to one refresh
+
+### Draw latency
+
+Green minus the moment the page had planned for green.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| variant-a, 30 ms load | click | 20.76 | 1.19 | 22.72 | 19 | 1 | 0 | 20.76 |
+| variant-b, 30 ms load | click | 14.20 | 5.73 | 18.85 | 20 | 0 | 0 | 14.20 |
+| variant-c, 30 ms load | click | 17.08 | 0.18 | 17.41 | 20 | 0 | 0 | 17.08 |
+
+<!-- load:end -->
+
+<!-- lang:start -->
+
+## Languages
+
+The page keeps its state in a small machine that is written in Blood and
+compiled to WebAssembly. The same machine was written again in Rust, in C, in
+WebAssembly text and in JavaScript. `check.mjs` gives all five
+the same inputs and stops at the first output that differs.
+
+For the times, Chrome calls `update` and then `on_action` 1,000,000 times in a
+row, with a time that grows. `on_action` gets 1 (a press) in 250,000 of these rounds
+and 0 in the others, always in the same pattern. Every state of the machine
+occurs, and 125,000 rounds draw a new random delay, each with at least two
+logarithms. A second loop has no presses, so it never draws a delay. Chrome was
+started 5 times. After each start, and 10 runs to warm up, each version ran
+each loop 20 times, in an order that was shuffled for every repeat.
+
+```sh
+cd bench
+npm ci
+node lang/check.mjs
+node lang/time.mjs
+node lang/report.mjs
+```
+
+These commands use the compiled files in `lang/`. To compile them again, first run
+`npm ci` in the root of the repository, which installs esbuild. Then run
+`node lang/build.mjs` in `bench/`. It needs clang, wasm-ld, wat2wasm and rustc with the
+target `wasm32-unknown-unknown`.
+
+Blood, Rust and C were compiled for small size: Blood with `--opt=z --lto=full`,
+Rust with `opt-level=z` and `lto=fat`, C with `-Oz`. The WebAssembly text was not
+optimised. No file has a name or debug section. The size of the JavaScript
+version is its size after esbuild has minified it.
+
+Browser: Chrome/159.0.8154.112, 2026-12-30. A pair is one call of
+`update` and one call of `on_action`. The last two rows call functions that only
+store their argument, so they show the cost of the loop and the calls.
+
+| version | tool | size (bytes) | 1,000,000 pairs, median (ms) | SD (ms) | one pair (ns) | one pair, no presses (ns) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Blood (the shipped file) | blood 0.0.23 | 4956 | 19.00 | 4.07 | 19.00 | 11.99 |
+| Rust | rustc 1.100.1 (20ddd0171 2026-11-25) | 1005 | 10.47 | 2.57 | 10.47 | 5.62 |
+| C | Ubuntu clang version 18.1.3 (1ubuntu1), Ubuntu LLD 18.1.3 | 1017 | 10.83 | 2.20 | 10.83 | 5.65 |
+| WebAssembly text, by hand | wat2wasm 1.0.34 | 809 | 10.77 | 1.94 | 10.77 | 5.55 |
+| JavaScript | esbuild 0.25.12 | 1020 | 19.70 | 2.41 | 19.70 | 4.19 |
+| only the calls, WebAssembly | - | - | 1.35 | 0.31 | 1.35 | 1.30 |
+| only the calls, JavaScript | - | - | 1.53 | 0.38 | 1.53 | 1.57 |
+
+The average pair takes 10.5 to 19.7 ns with presses and 4.2 to 12.0 ns
+without them, depending on the version. These are averages over the rounds of a
+loop, so the order of the versions can change with the number of presses and new
+delays. The median of one version moved by up to 2.1 ns from one
+start of Chrome to another, so smaller differences do not count.
+
+These are times after a warm-up. A real trial calls the machine only a few times,
+so it was also timed cold: one trial in a new Chrome, 5 times for each version. The
+press that starts the trial took 0.135 to 0.155 ms and the press that ends it
+0.005 to 0.035 ms (medians of the versions; the clock has steps of 0.005 ms).
+One refresh of a 60 Hz screen lasts 16.7 ms, about 110 times as long as the
+slowest of these medians, so the language makes no difference that a reaction
+time could show.
+
+<!-- lang:end -->
