@@ -1,0 +1,13 @@
+The function ln in reaction.rs is a shortened
+version of e_log.c from fdlibm. It leaves out the special cases (zero, negative
+numbers, subnormal numbers, infinity, NaN), because the random numbers passed to
+it are always between 2^-54 and 1. The original notice:
+
+====================================================
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+====================================================

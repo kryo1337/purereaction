@@ -566,10 +566,11 @@ Green minus the moment the page had planned for green.
 
 ## Languages
 
-The page keeps its state in a small machine that is written in Blood and
-compiled to WebAssembly. The same machine was written again in Rust, in C, in
-WebAssembly text and in JavaScript. `check.mjs` gives all five
-the same inputs and stops at the first output that differs.
+The page keeps its state in a small machine that is written in Rust and
+compiled to WebAssembly. The same machine was also written in Blood, in C, in
+WebAssembly text and in JavaScript. The page used the Blood version before this
+comparison. `check.mjs` gives all five the same inputs and stops at the first
+output that differs.
 
 For the times, Chrome calls `update` and then `on_action` 1,000,000 times in a
 row, with a time that grows. `on_action` gets 1 (a press) in 250,000 of these rounds
@@ -587,7 +588,7 @@ node lang/time.mjs
 node lang/report.mjs
 ```
 
-These commands use the compiled files in `lang/`. To compile them again, first run
+These commands use the compiled files in `lang/` and the shipped `reaction.wasm`. To compile them again, first run
 `npm ci` in the root of the repository, which installs esbuild. Then run
 `node lang/build.mjs` in `bench/`. It needs clang, wasm-ld, wat2wasm and rustc with the
 target `wasm32-unknown-unknown`.
@@ -603,8 +604,8 @@ store their argument, so they show the cost of the loop and the calls.
 
 | version | tool | size (bytes) | 1,000,000 pairs, median (ms) | SD (ms) | one pair (ns) | one pair, no presses (ns) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Blood (the shipped file) | blood 0.0.23 | 4956 | 19.00 | 4.07 | 19.00 | 11.99 |
-| Rust | rustc 1.100.1 (20ddd0171 2026-11-25) | 1005 | 10.47 | 2.57 | 10.47 | 5.62 |
+| Blood | blood 0.0.23 | 4956 | 19.00 | 4.07 | 19.00 | 11.99 |
+| Rust (the shipped file) | rustc 1.100.1 (20ddd0171 2026-11-25) | 1005 | 10.47 | 2.57 | 10.47 | 5.62 |
 | C | Ubuntu clang version 18.1.3 (1ubuntu1), Ubuntu LLD 18.1.3 | 1017 | 10.83 | 2.20 | 10.83 | 5.65 |
 | WebAssembly text, by hand | wat2wasm 1.0.34 | 809 | 10.77 | 1.94 | 10.77 | 5.55 |
 | JavaScript | esbuild 0.25.12 | 1020 | 19.70 | 2.41 | 19.70 | 4.19 |
@@ -626,3 +627,13 @@ slowest of these medians, so the language makes no difference that a reaction
 time could show.
 
 <!-- lang:end -->
+
+The Rust version is shipped. Rust, C and the WebAssembly text are level with each
+other and take about half the time of Blood and JavaScript when there are presses.
+
+Builds for speed were timed as well, in a second run of the same test
+(`data/lang-speed.json`): Rust with `opt-level=3`, C with `-O3` and Blood with
+`--opt=3`. They were not faster than the small builds: 10.6, 10.9 and 20.0 ns for a
+pair with presses. A Blood version that only touches the fields it needs took
+16.1 ns. Blood 0.0.23 adds a guard to every exported function, and it cannot be
+turned off.

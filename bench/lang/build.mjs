@@ -26,8 +26,8 @@ run("rustc", [
   "-Cpanic=abort",
   "-Cstrip=symbols",
   "-o",
-  "rust.wasm",
-  "reaction.rs",
+  "../../reaction.wasm",
+  "../../src/reaction.rs",
 ]);
 run("clang", [
   "--target=wasm32",
@@ -48,7 +48,7 @@ run("clang", [
 run("wat2wasm", ["-o", "wat.wasm", "reaction.wat"]);
 run("wat2wasm", ["-o", "store.wasm", "store.wat"]);
 
-const packageBlood = readFileSync(pathOf("../../package.blood"), "utf8");
+const packageBlood = readFileSync(pathOf("blood/package.blood"), "utf8");
 const [, bloodVersion] = packageBlood.match(/toolchain: "([^"]+)"/);
 const minified = transformSync(readFileSync(pathOf("reaction.js"), "utf8"), {
   minify: true,
@@ -58,9 +58,12 @@ const sizeOf = (name) => statSync(pathOf(name)).size;
 const builds = {
   blood: {
     tool: `blood ${bloodVersion}`,
+    bytes: sizeOf("blood.wasm"),
+  },
+  rust: {
+    tool: firstLine("rustc", ["--version"]),
     bytes: sizeOf("../../reaction.wasm"),
   },
-  rust: { tool: firstLine("rustc", ["--version"]), bytes: sizeOf("rust.wasm") },
   c: {
     tool: `${firstLine("clang", ["--version"])}, ${firstLine("wasm-ld", ["--version"])}`,
     bytes: sizeOf("c.wasm"),

@@ -4,8 +4,8 @@ import { createStore } from "./store.js";
 const fromHere = (path) => new URL(path, import.meta.url);
 
 export const machines = [
-  { name: "blood", wasm: fromHere("../../reaction.wasm") },
-  { name: "rust", wasm: fromHere("rust.wasm") },
+  { name: "blood", wasm: fromHere("blood.wasm") },
+  { name: "rust", wasm: fromHere("../../reaction.wasm") },
   { name: "c", wasm: fromHere("c.wasm") },
   { name: "wat", wasm: fromHere("wat.wasm") },
   { name: "js", create: createReaction },

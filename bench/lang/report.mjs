@@ -6,8 +6,8 @@ import { summarize } from "../lib/stats.mjs";
 
 const refreshMs = 1000 / 60;
 const titles = {
-  blood: "Blood (the shipped file)",
-  rust: "Rust",
+  blood: "Blood",
+  rust: "Rust (the shipped file)",
   c: "C",
   wat: "WebAssembly text, by hand",
   js: "JavaScript",
@@ -95,10 +95,11 @@ const { presses, delays } = data.counts.presses;
 
 const text = `## Languages
 
-The page keeps its state in a small machine that is written in Blood and
-compiled to WebAssembly. The same machine was written again in Rust, in C, in
-WebAssembly text and in JavaScript. \`check.mjs\` gives all five
-the same inputs and stops at the first output that differs.
+The page keeps its state in a small machine that is written in Rust and
+compiled to WebAssembly. The same machine was also written in Blood, in C, in
+WebAssembly text and in JavaScript. The page used the Blood version before this
+comparison. \`check.mjs\` gives all five the same inputs and stops at the first
+output that differs.
 
 For the times, Chrome calls \`update\` and then \`on_action\` ${whole(data.rounds)} times in a
 row, with a time that grows. \`on_action\` gets 1 (a press) in ${whole(presses)} of these rounds
@@ -116,7 +117,7 @@ node lang/time.mjs
 node lang/report.mjs
 \`\`\`
 
-These commands use the compiled files in \`lang/\`. To compile them again, first run
+These commands use the compiled files in \`lang/\` and the shipped \`reaction.wasm\`. To compile them again, first run
 \`npm ci\` in the root of the repository, which installs esbuild. Then run
 \`node lang/build.mjs\` in \`bench/\`. It needs clang, wasm-ld, wat2wasm and rustc with the
 target \`wasm32-unknown-unknown\`.
