@@ -1,6 +1,6 @@
 # pureReaction
 
-Minimal web-based tool for measuring reaction time - Rust/WebAssembly game core, vanilla JS, stimulus rendered off the main thread for honest, jank-free measurements. Wait times are randomized (1.5-4 s).
+Minimal web-based tool for measuring reaction time - Rust/WebAssembly game core, vanilla JS, start of green taken from the time the browser presented the frame. Wait times are randomized (1.5-4 s).
 
 **Live: [purereaction.kryo.dev](https://purereaction.kryo.dev)**
 
@@ -10,7 +10,8 @@ Minimal web-based tool for measuring reaction time - Rust/WebAssembly game core,
 
 - **click / space** - start and react when the screen turns green
 - **r** - reset the session
-- **trials per session** - input below the canvas; stats and personal bests show up after the last trial
+- **f** - turn fullscreen on or off
+- **trials per session** - input below the stage; stats and personal bests show up after the last trial
 
 ## How it measures
 
