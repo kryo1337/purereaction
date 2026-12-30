@@ -213,3 +213,93 @@ When the gaps over 0.2 ms start, all 320 trials:
 | start modulo 4 ms, from | 0.0 | 0.5 | 1.0 | 1.5 | 2.0 | 2.5 | 3.0 | 3.5 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | gaps over 0.2 ms | 149 | 127 | 188 | 152 | 285 | 223 | 209 | 139 |
+
+<!-- before:start -->
+
+## Before any change
+
+Measured from 2026-12-30 09:59 UTC with Chrome/159.0.8154.112. To measure and to write this section again:
+
+```sh
+cd bench
+npm ci
+node run.mjs --plan before
+node report.mjs --section before
+```
+
+`run.mjs` never overwrites a data file: move the old one away first. After a stop, the same command goes on where it stopped. The robot may make at most 100 trials on each live site in total, counted in `data/live-ledger.json`. Used trials cannot be measured again: with the old data file moved away, the runs that have trials in the ledger are recorded as failed, without new trials. Commit the ledger together with the data file right after a run.
+
+A run is a new Chrome with a new profile, one page load, 2 s of rest and then the trials. The robot starts a trial, waits for green, waits 200 ms plus a random 0 to 16.7 ms and presses. It starts and presses with the same input. The robot watches the screen pixel at x 240, y 400 and presses at x 1040, y 400, on every page. The runs of all pages take turns, in an order shuffled with seed 20261230. A run that stops early goes on in a new Chrome. Raw trials: `data/before.jsonl`.
+
+All values are in ms. "Green" is the time the robot saw the green pixel and "send" the time it sent the press.
+
+- **median**, **SD**: of the kept trials. **p95**: 95th percentile of the absolute value.
+- **n**: kept trials. **dropped**: complete trials left out because the robot itself was over 0.2 ms late, at the colour change or at the press. **no value**: failed trials, and pages that do not give this value.
+- **median of each run**: shows how stable the result is.
+- **strict rule would drop**: complete trials with any pause of the robot over 0.2 ms, also where it does no harm. This rule is not used.
+
+| page | input | runs | trials | failed | dropped | kept | strict rule would drop |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | 5 | 100 | 0 | 0 | 100 | 98 |
+| current | Space | 5 | 100 | 0 | 0 | 100 | 97 |
+| freescreentest | click | 5 | 50 | 0 | 0 | 50 | 49 |
+| freescreentest | Space | 5 | 50 | 0 | 0 | 50 | 50 |
+| humanbenchmark | click | 5 | 100 | 0 | 0 | 100 | 99 |
+
+No trial and no run failed.
+
+### Result error
+
+The number the page shows minus (send - green). Above 0 the page shows too much time, below 0 too little.
+
+Some trials end a session of the page, and then the page shows only the average (20 on humanbenchmark). The number of such a trial comes from the state of the page: it is the whole number that goes into the average.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | -12.59 | 0.74 | 13.65 | 100 | 0 | 0 | -12.51, -12.54, -13.04, -12.45, -12.20 |
+| current | Space | -12.51 | 0.72 | 13.56 | 100 | 0 | 0 | -12.35, -12.47, -12.88, -12.76, -12.51 |
+| freescreentest | click | 5.93 | 1.06 | 8.07 | 50 | 0 | 0 | 6.08, 5.45, 5.52, 6.29, 6.11 |
+| freescreentest | Space | 6.15 | 1.13 | 8.62 | 50 | 0 | 0 | 6.19, 5.49, 5.81, 6.69, 6.49 |
+| humanbenchmark | click | 8.63 | 1.75 | 11.47 | 100 | 0 | 0 | 8.69, 8.69, 8.03, 8.42, 9.17 |
+
+### Exact result error
+
+The same with the value the page has before rounding. Pages that only work with whole milliseconds have no such value.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | -12.56 | 0.67 | 13.51 | 100 | 0 | 0 | -12.41, -12.54, -12.98, -12.47, -12.23 |
+| current | Space | -12.51 | 0.62 | 13.35 | 100 | 0 | 0 | -12.38, -12.30, -12.86, -12.62, -12.28 |
+| freescreentest | click | 5.83 | 1.01 | 8.04 | 50 | 0 | 0 | 6.18, 5.40, 5.50, 6.30, 6.05 |
+| freescreentest | Space | 6.12 | 1.05 | 8.41 | 50 | 0 | 0 | 5.96, 5.50, 6.01, 6.68, 6.42 |
+| humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
+
+In 300 of 300 trials with an exact value, that value rounds to the number the page shows.
+
+### Onset error
+
+The time the page takes as the start of green, minus green. Below 0 the page starts its clock too early.
+
+Pages that take this time from `Date` (humanbenchmark) give whole milliseconds, always cut down. Their onset error reads 0.5 ms too early on average. The result error does not have this shift, because the press is cut down too.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | 12.26 | 0.61 | 12.99 | 100 | 0 | 0 | 12.09, 12.30, 12.63, 12.08, 12.04 |
+| current | Space | 12.23 | 0.55 | 12.94 | 100 | 0 | 0 | 12.01, 12.16, 12.58, 12.14, 12.11 |
+| freescreentest | click | -6.24 | 0.91 | 8.31 | 50 | 0 | 0 | -6.49, -5.79, -5.88, -6.61, -6.24 |
+| freescreentest | Space | -6.39 | 1.07 | 8.78 | 50 | 0 | 0 | -6.40, -5.72, -6.44, -7.19, -6.66 |
+| humanbenchmark | click | -7.25 | 1.49 | 10.06 | 100 | 0 | 0 | -7.32, -7.46, -6.89, -7.17, -7.89 |
+
+### Draw latency
+
+Green minus the moment the page had planned for green.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| current | click | 11.78 | 5.04 | 20.28 | 100 | 0 | 0 | 13.97, 9.53, 9.93, 14.41, 11.01 |
+| current | Space | 13.76 | 4.77 | 20.75 | 100 | 0 | 0 | 17.05, 12.66, 11.43, 14.70, 12.51 |
+| freescreentest | click | - | - | - | 0 | 0 | 50 | - |
+| freescreentest | Space | - | - | - | 0 | 0 | 50 | - |
+| humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
+
+<!-- before:end -->
