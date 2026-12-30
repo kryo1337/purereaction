@@ -26,10 +26,12 @@ All of this was measured on one machine without a GPU and without a monitor (see
 | variant-a, 30 ms load | click | -0.61 | 0.36 | 1.40 | 0.49 | 20.76 | 19 | 1 | 0 | 0 | 0 |
 | variant-b, 30 ms load | click | -1.77 | 0.53 | 2.47 | 1.57 | 14.20 | 20 | 0 | 0 | 0 | 0 |
 | variant-c, 30 ms load | click | -1.64 | 0.32 | 2.27 | 1.36 | 17.08 | 20 | 0 | 0 | 0 | 0 |
+| page | click | -0.61 | 0.48 | 1.27 | 0.31 | 12.76 | 40 | 0 | 0 | 0 | 0 |
+| page | Space | -0.57 | 0.46 | 1.08 | 0.31 | 14.39 | 40 | 0 | 0 | 0 | 0 |
 
 All times are in ms. The words are explained in "Before any change". "Not recorded" counts the trials that the page itself refused, because it could not tell when green was shown. `current` is the page as it was before this work (commit 36eb664), not the page of today. "current, control" is the same page, measured again together with the variants. "-" means that there is no value.
 
-This section is computed from `data/before.jsonl`, `data/variants.jsonl`, `data/load.jsonl`. To write it again:
+This section is computed from `data/before.jsonl`, `data/variants.jsonl`, `data/load.jsonl`, `data/page.jsonl`. To write it again:
 
 ```sh
 cd bench
@@ -649,3 +651,76 @@ pair with presses. A Blood version that only touches the fields it needs took
 16.0 ns. Blood 0.0.23 adds a guard to every exported function, and it cannot be
 turned off. These four builds and the source of the lean Blood version, also built
 with `--opt=3`, are not in the repository; only their times are.
+
+<!-- page:start -->
+
+## The finished page
+
+The page of this repository as visitors get it, built from the files as they were at the time of the measurement. It is measured in the same way as the variants.
+
+Measured from 2026-12-30 17:41 UTC with Chrome/159.0.8154.112. To measure and to write this section again:
+
+```sh
+cd bench
+npm ci
+node run.mjs --plan page
+node report.mjs --section page
+```
+
+The robot, a run, the limits and the words in the tables are the same as in "Before any change". The robot watches the screen pixel at x 240, y 400 and presses at x 1040, y 400, on every page. The runs of all pages take turns, in an order shuffled with seed 20261230. Raw trials: `data/page.jsonl`. All values are in ms.
+
+**not recorded by the page**: trials that the page refused, because it could not tell when green was shown. The page says so and does not count the trial. These trials are not failures of the bench. In the tables below they are part of "no value".
+
+| page | input | runs | trials | not recorded by the page | failed | dropped | kept | strict rule would drop |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| page | click | 2 | 40 | 0 | 0 | 0 | 40 | 40 |
+| page | Space | 2 | 40 | 0 | 0 | 0 | 40 | 39 |
+
+No trial and no run failed.
+
+The pages refused no trial.
+
+### Result error
+
+The number the page shows minus (send - green). Above 0 the page shows too much time, below 0 too little.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| page | click | -0.61 | 0.48 | 1.27 | 40 | 0 | 0 | -0.55, -0.67 |
+| page | Space | -0.57 | 0.46 | 1.08 | 40 | 0 | 0 | -0.55, -0.71 |
+
+### Exact result error
+
+The same with the value the page has before rounding. Pages that only work with whole milliseconds have no such value.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| page | click | -0.66 | 0.40 | 1.09 | 40 | 0 | 0 | -0.70, -0.62 |
+| page | Space | -0.55 | 0.34 | 1.00 | 40 | 0 | 0 | -0.53, -0.62 |
+
+In 80 of 80 trials with an exact value, that value rounds to the number the page shows.
+
+### Onset error
+
+The time the page takes as the start of green, minus green. Below 0 the page starts its clock too early.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| page | click | 0.31 | 0.08 | 0.43 | 40 | 0 | 0 | 0.34, 0.30 |
+| page | Space | 0.31 | 0.08 | 0.47 | 40 | 0 | 0 | 0.31, 0.31 |
+
+Where the pages took this time from:
+
+- page, click: 40 x presentation
+- page, Space: 40 x presentation
+
+### Draw latency
+
+Green minus the moment the page had planned for green.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| page | click | 12.76 | 4.78 | 19.81 | 40 | 0 | 0 | 12.76, 13.12 |
+| page | Space | 14.39 | 5.51 | 21.81 | 40 | 0 | 0 | 13.27, 15.34 |
+
+<!-- page:end -->
