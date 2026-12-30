@@ -67,15 +67,13 @@ export function createShell() {
   const store = loadStore();
   let goal = parseInt(goalField.value, 10) || DEFAULT_GOAL;
   let progress = 0;
-  let isOver = false;
 
   function updateStatus() {
-    const parts = [];
-    if (!isOver) parts.push(`trial ${progress}/${goal}`);
-    if (store.bestFast > 0) {
-      parts.push(`best ${Math.round(store.bestFast)} ms`);
-    }
-    status.textContent = parts.join("  ·  ");
+    const best =
+      store.bestFast > 0
+        ? `<i> · </i><span>best ${Math.round(store.bestFast)} ms</span>`
+        : "";
+    status.innerHTML = `<span>trial ${progress}/${goal}</span>${best}`;
   }
 
   function setGoal(next) {
@@ -115,14 +113,14 @@ export function createShell() {
     if (fastest < previous) {
       return `<span class="up">new best ${Math.round(fastest)} ms (−${Math.round(previous - fastest)} ms)</span>`;
     }
-    return `personal best ${Math.round(previous)} ms`;
+    return `<span>personal best ${Math.round(previous)} ms</span>`;
   }
 
   function describeRecent() {
     const recent = store.sessions.slice(-RECENT_SESSIONS);
     if (recent.length < 2) return "";
     const average = averageOf(recent.map(({ avg }) => avg));
-    return ` · recent avg ${Math.round(average)} ms`;
+    return `<span>recent avg ${Math.round(average)} ms</span>`;
   }
 
   goalField.addEventListener("input", () => {
@@ -153,7 +151,7 @@ export function createShell() {
 
     end(results) {
       const { average, median, fastest, slowest } = summarize(results);
-      byId("headline").innerHTML = `${Math.round(average)} <span>ms avg</span>`;
+      byId("headline").textContent = Math.round(average);
       byId("spread").textContent =
         `${Math.round(slowest) - Math.round(fastest)} ms`;
       byId("med").textContent = `${Math.round(median)} ms`;
@@ -176,14 +174,12 @@ export function createShell() {
       saveStore(store);
 
       overlay.classList.add("show");
-      isOver = true;
       updateStatus();
     },
 
     reset() {
       goalField.disabled = false;
       progress = 0;
-      isOver = false;
       overlay.classList.remove("show");
       updateStatus();
     },

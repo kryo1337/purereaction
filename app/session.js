@@ -42,7 +42,7 @@ export function createSession({ core, begin, arm, cancel, show, finish, end }) {
     over = results.length > 0 && results.length === goal;
     if (over) end(results);
     if (status === "result") change("result", round.result);
-    else change("early");
+    else change(status === "early" ? "early" : "missed");
   }
 
   function judge() {
@@ -100,7 +100,5 @@ export function createSession({ core, begin, arm, cancel, show, finish, end }) {
     suspend() {
       if (current) abandon();
     },
-
-    isResting: () => current === null,
   };
 }

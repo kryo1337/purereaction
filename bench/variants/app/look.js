@@ -1,7 +1,7 @@
 async function readFont() {
   const source = self.__FONT_B64
     ? "data:font/woff2;base64," + self.__FONT_B64
-    : new URL("../fonts/oxanium.woff2", import.meta.url);
+    : new URL("../../../fonts/oxanium.woff2", import.meta.url);
   return new Uint8Array(await (await fetch(source)).arrayBuffer());
 }
 

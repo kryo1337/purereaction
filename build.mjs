@@ -3,40 +3,35 @@ import { build, transform } from "esbuild";
 
 const html = await readFile("index.html", "utf8");
 const wasm = await readFile("reaction.wasm");
-const font = await readFile("fonts/oxanium.woff2");
 
-async function bundle(entry) {
-  const { outputFiles } = await build({
-    entryPoints: [entry],
-    bundle: true,
-    format: "esm",
-    target: "esnext",
-    minify: true,
-    write: false,
-  });
-  return outputFiles[0].text;
-}
-
-const pageMin = await bundle("app/main.js");
-const workerMin = await bundle("app/variants/b-worker.js");
+const { outputFiles } = await build({
+  entryPoints: ["app/main.js"],
+  bundle: true,
+  format: "esm",
+  target: "esnext",
+  minify: true,
+  write: false,
+});
+const pageMin = outputFiles[0].text;
 
 let out = html.replace(/\n?\s*<link\s+rel="preload"[\s\S]*?\/>/, "");
 
 const cssMatch = out.match(/<style>([\s\S]*?)<\/style>/);
-const cssMin = (await transform(cssMatch[1], { loader: "css", minify: true }))
-  .code;
+const fontFile = "fonts/oxanium.woff2";
+if (!cssMatch[1].includes(fontFile)) {
+  throw new Error("index.html lost " + fontFile);
+}
+const css = cssMatch[1].replace(
+  fontFile,
+  "data:font/woff2;base64," + (await readFile(fontFile, "base64")),
+);
+const cssMin = (await transform(css, { loader: "css", minify: true })).code;
 out = out.replace(cssMatch[0], () => "<style>" + cssMin + "</style>");
 
 const scriptTag = '<script type="module" src="app/main.js"></script>';
 if (!out.includes(scriptTag)) throw new Error("index.html lost " + scriptTag);
 const inject =
-  "self.__WASM_B64=" +
-  JSON.stringify(wasm.toString("base64")) +
-  ";self.__FONT_B64=" +
-  JSON.stringify(font.toString("base64")) +
-  ";self.__WORKER_SRC=" +
-  JSON.stringify(workerMin) +
-  ";";
+  "self.__WASM_B64=" + JSON.stringify(wasm.toString("base64")) + ";";
 out = out.replace(
   scriptTag,
   () =>

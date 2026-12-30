@@ -1,13 +1,6 @@
-export function createRecord(variant, depth) {
+export function createRecord() {
   const trials = [];
-  window.__bench = {
-    variant,
-    get depth() {
-      const { depth: ms, interval, samples, source } = depth;
-      return { ms, interval, samples, source };
-    },
-    trials,
-  };
+  window.__bench = { trials };
   return {
     arm({ trial, deadline }) {
       const detail = { trial, deadline };

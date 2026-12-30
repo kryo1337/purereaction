@@ -36,6 +36,11 @@
       fetchpriority="high"
     />
     <style>
+      @font-face {
+        font-family: Oxanium;
+        src: url("fonts/oxanium.woff2") format("woff2");
+        font-weight: 400 700;
+      }
       :root {
         --bg: #0b0c0f;
         --surface: #15171c;
@@ -49,6 +54,9 @@
         --go: #00ff66;
         --wait: #ff1f44;
         --value: #9d7cff;
+        --idle: #0040c0;
+        --early: #7a0f21;
+        --panel-width: min(calc(100vw - 32px), 376px);
       }
       html,
       body {
@@ -74,14 +82,19 @@
         box-sizing: border-box;
         overflow: hidden;
       }
-      header {
-        display: flex;
+      .axis {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
         align-items: center;
-        justify-content: space-between;
+      }
+      .axis > :first-child {
+        justify-self: end;
+      }
+      .axis > :last-child {
+        justify-self: start;
       }
       #brand {
-        display: flex;
-        align-items: center;
+        grid-column: 2;
         margin: 0;
         font-size: 19px;
         font-weight: 400;
@@ -96,6 +109,7 @@
         display: flex;
         gap: 4px;
         margin-right: -8px;
+        justify-self: end;
       }
       #links a {
         display: flex;
@@ -104,75 +118,150 @@
       }
       #stage {
         min-height: 0;
-        background: #0040c0;
-        box-shadow: 0 0 0 1px var(--border);
-        touch-action: none;
-        contain: strict;
-      }
-      #stage > * {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-      #bar {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 10px;
+        justify-content: center;
+        gap: 2vmin;
+        background: var(--idle);
+        box-shadow: 0 0 0 1px var(--border);
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        touch-action: none;
+        contain: strict;
+      }
+      #stage > :not([elementtiming]) {
+        display: none;
+      }
+      #stage > [elementtiming] {
+        position: absolute;
+        top: 0;
+        left: 0;
+        color: var(--go);
+      }
+      #stage .line {
+        font-size: clamp(20px, 4.4vmin, 44px);
+        color: #fff;
+      }
+      #stage .num {
+        font-size: clamp(64px, 20vmin, 220px);
+        line-height: 0.9;
+        font-weight: 700;
+        color: var(--value);
+      }
+      #stage .unit,
+      .label {
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-indent: 0.16em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      #stage .unit {
+        font-size: clamp(12px, 2.4vmin, 22px);
+        color: var(--muted);
+      }
+      #stage .next {
+        margin-top: 2vmin;
+        font-size: clamp(15px, 3vmin, 28px);
+        color: #c3c7cd;
+      }
+      #stage[data-view="wait"] {
+        background: var(--wait);
+      }
+      #stage[data-view="green"] {
+        background: var(--go);
+      }
+      #stage[data-view="result"] {
+        background: var(--surface-2);
+      }
+      #stage[data-view="early"],
+      #stage[data-view="missed"] {
+        background: var(--early);
+      }
+      #stage[data-view="idle"] > .v-idle,
+      #stage[data-view="result"] > .v-result,
+      #stage[data-view="early"] > .v-early,
+      #stage[data-view="missed"] > .v-missed {
+        display: block;
+      }
+      .touch {
+        display: none;
+      }
+      #bar {
+        display: grid;
+        gap: 12px;
         padding-top: 16px;
         color: var(--muted);
+        text-align: center;
       }
       #status {
         color: var(--text);
         font-variant-numeric: tabular-nums;
-        white-space: pre;
+        column-gap: 12px;
         contain: content;
       }
-      #hint kbd {
-        margin: 0 2px;
+      #status > :only-child {
+        grid-column: 1 / -1;
+        justify-self: center;
       }
-      #hint .touch {
-        display: none;
+      #status i,
+      footer i {
+        font-style: normal;
+        color: var(--faint);
       }
-      #controls {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
+      #hint {
+        position: relative;
       }
-      kbd,
-      #trial-count {
-        box-sizing: border-box;
-        height: 26px;
-        vertical-align: middle;
-      }
-      kbd {
-        display: inline-flex;
-        align-items: center;
-        padding: 0 8px;
-        background: var(--surface-2);
-        border: 1px solid var(--border-2);
-        border-bottom-width: 2px;
-        border-radius: 0;
-        color: var(--text);
-        font: inherit;
-        font-size: 14px;
+      #custom-error:not([hidden]) {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        background: var(--bg);
+        color: var(--wait);
       }
       button {
+        padding: 0;
         background: none;
         border: 0;
         color: inherit;
         font: inherit;
         cursor: pointer;
       }
-      #restart {
+      #controls {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1px;
+        width: min(100%, 480px);
+        margin: 0 auto;
+        background: var(--border);
+        border: 1px solid var(--border);
+      }
+      #controls > * {
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
-        min-height: 32px;
-        padding: 0;
-        margin-right: 14px;
+        min-height: 42px;
+        background: var(--surface);
+      }
+      kbd,
+      #trial-count {
+        box-sizing: border-box;
+        height: 26px;
+      }
+      kbd {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 8px;
+        margin: 0 2px;
+        background: var(--surface-2);
+        border: 1px solid var(--border-2);
+        border-bottom-width: 2px;
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
       }
       #trial-count {
         width: 72px;
@@ -182,6 +271,7 @@
         border: 1px solid var(--border-2);
         border-radius: 0;
         font: inherit;
+        text-align: center;
         appearance: textfield;
         -moz-appearance: textfield;
       }
@@ -190,21 +280,26 @@
         -webkit-appearance: none;
         margin: 0;
       }
-      #trial-count:disabled {
-        opacity: 0.5;
+      #trial-count:disabled,
+      #fullscreen:disabled {
         pointer-events: none;
       }
-      #custom-error {
-        color: var(--wait);
+      #trial-count:disabled,
+      #fullscreen:disabled kbd {
+        opacity: 0.5;
+      }
+      #fullscreen:disabled {
+        color: color-mix(in srgb, var(--muted) 50%, transparent);
       }
       footer {
-        display: flex;
-        justify-content: center;
-        gap: 0.4em;
-        padding: 28px 0 14px;
+        padding: 24px 0 14px;
         font-size: 13px;
         color: var(--faint);
+        text-align: center;
         pointer-events: none;
+      }
+      footer .axis {
+        column-gap: 0.5em;
       }
       footer a {
         color: var(--text);
@@ -213,7 +308,7 @@
         pointer-events: auto;
       }
       #links a:hover,
-      #restart:hover {
+      #controls button:hover {
         color: var(--text);
       }
       footer a:hover {
@@ -243,11 +338,13 @@
       }
       #panel {
         box-sizing: border-box;
-        width: min(calc(100vw - 32px), 376px);
+        display: flex;
+        flex-direction: column;
+        width: var(--panel-width);
+        max-height: calc(100% - 8px);
         padding: 22px 24px 24px;
         background: var(--surface);
         border: 1px solid var(--border-2);
-        border-radius: 0;
         text-align: center;
         box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
         font-variant-numeric: tabular-nums;
@@ -257,32 +354,25 @@
         font-size: 15px;
         font-weight: 600;
         letter-spacing: 0.08em;
+        text-indent: 0.08em;
         text-transform: uppercase;
         color: var(--muted);
       }
       #headline {
-        display: flex;
-        align-items: baseline;
-        justify-content: center;
-        gap: 10px;
-        margin: 6px 0 4px;
-        font-size: 60px;
+        margin: 10px 0 2px;
+        font-size: 72px;
         line-height: 1;
         font-weight: 700;
         color: var(--value);
       }
-      #headline span {
-        font-size: 19px;
-        font-weight: 400;
+      #pb-line {
+        margin: 12px 0 16px;
+        font-size: 14px;
+        line-height: 20px;
         color: var(--muted);
       }
-      #pb-line {
-        min-height: 18px;
-        margin-bottom: 16px;
-        font-size: min(14px, 3.6vw);
-        line-height: 18px;
-        white-space: nowrap;
-        color: var(--muted);
+      #pb-line span {
+        display: block;
       }
       #pb-line .up {
         color: var(--go);
@@ -299,37 +389,40 @@
         padding: 9px 6px;
         background: var(--surface-2);
       }
-      #stats .k {
+      #stats .label {
         display: block;
         margin-bottom: 3px;
-        font-size: 12px;
         letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--faint);
       }
       #stats .v {
         font-size: 19px;
       }
       #bars {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: calc(var(--panel-width) - 50px);
+        justify-content: center;
         gap: 4px;
         max-height: 144px;
-        margin-bottom: 18px;
+        margin: 0 -24px 18px;
         overflow-y: auto;
+        scrollbar-color: var(--border-2) transparent;
+        scrollbar-gutter: stable both-edges;
       }
       .bar-row {
         display: grid;
-        grid-template-columns: 2ch 1fr 4ch;
+        grid-template-columns: 4ch 1fr 4ch;
         align-items: center;
         gap: 10px;
         font-size: 14px;
         line-height: 16px;
-        text-align: right;
         color: var(--muted);
       }
       .bar-row .n {
+        text-align: right;
         color: var(--faint);
+      }
+      .bar-row .ms {
+        text-align: left;
       }
       .bar-track {
         height: 8px;
@@ -337,6 +430,7 @@
       }
       .bar-fill {
         height: 100%;
+        margin: 0 auto;
         background: var(--bar);
       }
       .bar-row.best .bar-fill {
@@ -358,37 +452,65 @@
       }
       #reset {
         display: flex;
+        flex: none;
         align-items: center;
         justify-content: center;
         gap: 10px;
-        width: 100%;
         height: 42px;
-        padding: 0 12px;
         font-size: 16px;
         background: var(--surface-2);
         border: 1px solid var(--border-2);
-        border-radius: 0;
       }
       #reset:hover {
         background: #262b35;
         border-color: #525a68;
       }
-      @media (pointer: coarse) {
-        #hint .touch {
+      @media (pointer: coarse), (max-width: 520px) {
+        .touch {
           display: inline;
         }
-        #hint .keys,
+        .keys,
         kbd {
           display: none;
         }
+      }
+      @media (max-width: 520px) {
         #trial-count {
-          height: 32px;
-          font-size: 16px;
+          width: 48px;
         }
       }
-      @media (max-width: 420px) {
+      @media (max-height: 539px) {
         #panel {
-          padding: 18px 16px;
+          padding: 12px 24px 14px;
+        }
+        #headline {
+          margin-top: 4px;
+          font-size: 48px;
+        }
+        #pb-line {
+          margin: 6px 0 8px;
+          line-height: 16px;
+        }
+        #stats {
+          margin-bottom: 10px;
+        }
+        #stats div {
+          padding: 6px;
+        }
+        #bars {
+          gap: 2px;
+          margin-bottom: 10px;
+        }
+        #reset {
+          height: 36px;
+        }
+      }
+      @media (max-height: 539px) and (min-width: 521px) {
+        :root {
+          --panel-width: min(calc(100vw - 32px), 560px);
+        }
+        #stats {
+          grid-template-columns: repeat(4, 1fr);
         }
       }
       @media (max-height: 480px) {
@@ -396,54 +518,25 @@
           grid-template-rows: 44px minmax(0, 1fr) auto;
         }
         #bar {
-          flex-direction: row;
-          justify-content: center;
-          gap: 32px;
-          min-height: 44px;
-          padding: 0;
+          gap: 8px;
+          padding: 10px 0 12px;
         }
-        #hint,
+        #status,
+        #hint {
+          grid-area: 1 / 1;
+        }
+        #hint .keys,
+        #hint .touch,
         footer {
           display: none;
-        }
-        #panel {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          column-gap: 24px;
-          align-items: center;
-          width: min(calc(100vw - 32px), 640px);
-          padding: 16px 20px;
-        }
-        #pb-line {
-          font-size: 13px;
-        }
-        #panel > * {
-          grid-column: 1;
-        }
-        #panel #stats,
-        #panel #bars,
-        #panel #bars-note {
-          grid-column: 2;
-        }
-        #stats {
-          grid-row: 1 / span 3;
-        }
-        #bars {
-          grid-row: 4 / span 2;
-          margin: 0;
-        }
-        #reset {
-          grid-row: 4;
         }
       }
     </style>
   </head>
   <body>
     <div id="wrap">
-      <header>
-        <h1 id="brand">
-          <b>pure</b>Reaction
-        </h1>
+      <header class="axis">
+        <h1 id="brand"><b>pure</b>Reaction</h1>
         <div id="links">
           <a href="https://x.com/kryoxd" target="_blank" aria-label="X">
           <svg
@@ -484,52 +577,78 @@
           </a>
         </div>
       </header>
-      <div id="stage"></div>
+      <div id="stage">
+        <div class="line v-idle">
+          <span class="keys">click</span><span class="touch">tap</span> to begin
+        </div>
+        <div class="line v-early">
+          too soon - <span class="keys">click</span
+          ><span class="touch">tap</span> to retry
+        </div>
+        <div class="line v-missed">
+          not measured - <span class="keys">click</span
+          ><span class="touch">tap</span> to retry
+        </div>
+        <div class="num v-result"></div>
+        <div class="unit v-result">ms</div>
+        <div class="next v-result">
+          <span class="keys">click</span><span class="touch">tap</span> for next
+          trial
+        </div>
+      </div>
       <div id="bar">
-        <div id="status"></div>
+        <div id="status" class="axis"></div>
         <div id="hint">
           <span class="keys"
             >wait for green, then <kbd>click</kbd> or <kbd>space</kbd></span
           ><span class="touch">wait for green, then tap</span>
+          <span id="custom-error" role="alert" hidden></span>
         </div>
         <div id="controls">
-          <span id="custom-error" role="alert" hidden></span>
           <button id="restart" type="button"><kbd>r</kbd> reset</button>
-          <label for="trial-count">trials</label>
-          <input
-            id="trial-count"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            max="999999"
-            step="1"
-            value="5"
-          />
+          <label
+            >trials
+            <input
+              id="trial-count"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="999999"
+              step="1"
+              value="5"
+          /></label>
+          <button id="fullscreen" type="button"><kbd>f</kbd> fullscreen</button>
         </div>
       </div>
       <footer>
-        <span
-          >developed by <a href="https://kryo.dev" target="_blank">kryo</a></span
-        >
-        <span>&middot; &copy; pureReaction</span>
+        <div class="axis">
+          <span
+            >developed by
+            <a href="https://kryo.dev" target="_blank">kryo</a></span
+          ><i>&middot;</i><span>&copy; pureReaction</span>
+        </div>
       </footer>
       <div id="overlay">
         <div id="panel" role="dialog" aria-labelledby="resultsTitle">
           <h2 id="resultsTitle">Session &middot; 5 trials</h2>
-          <div id="headline">- <span>ms avg</span></div>
+          <div id="headline">-</div>
+          <div class="label">ms avg</div>
           <div id="pb-line"></div>
           <div id="stats">
             <div>
-              <span class="k">fastest</span><span class="v" id="fast">-</span>
+              <span class="label">fastest</span
+              ><span class="v" id="fast">-</span>
             </div>
             <div>
-              <span class="k">slowest</span><span class="v" id="slow">-</span>
+              <span class="label">slowest</span
+              ><span class="v" id="slow">-</span>
             </div>
             <div>
-              <span class="k">median</span><span class="v" id="med">-</span>
+              <span class="label">median</span><span class="v" id="med">-</span>
             </div>
             <div>
-              <span class="k">spread</span><span class="v" id="spread">-</span>
+              <span class="label">spread</span
+              ><span class="v" id="spread">-</span>
             </div>
           </div>
           <div id="bars"></div>
