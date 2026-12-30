@@ -1,4 +1,4 @@
-import { buildRevision } from "./revision.mjs";
+import { buildRevision, buildWorkingTree } from "./revision.mjs";
 
 const pagesDir = new URL("../pages/", import.meta.url);
 
@@ -63,6 +63,27 @@ function watchPad(selector) {
   });
 }
 
+async function setTrialCount(page, trials) {
+  if (trials > 60) throw new Error("the page lists at most 60 trials");
+  await page.evaluate((count) => {
+    if (!crossOriginIsolated) throw new Error("not cross-origin isolated");
+    const field = document.getElementById("trial-count");
+    field.value = count;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }, trials);
+}
+
+const readResultsPanel = (page) =>
+  page.evaluate(() => ({
+    shown: [...document.querySelectorAll("#bars .bar-row .ms")].map((node) =>
+      Number(node.textContent),
+    ),
+    headline: document.getElementById("headline").textContent,
+    storedAverage: JSON.parse(
+      localStorage.getItem("pureReaction.v1"),
+    ).sessions.at(-1).avg,
+  }));
+
 const current = {
   name: "current",
   root: () => buildRevision("current", "36eb664"),
@@ -75,16 +96,10 @@ const current = {
   stage: "#canvas",
   probe: { script: watchCurrent },
   async prepare(page, trials) {
-    if (trials > 60) throw new Error("the page lists at most 60 trials");
     await page.waitForFunction(
       () => document.getElementById("canvas").style.background === "none",
     );
-    await page.evaluate((count) => {
-      if (!crossOriginIsolated) throw new Error("not cross-origin isolated");
-      const field = document.getElementById("trial-count");
-      field.value = count;
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-    }, trials);
+    await setTrialCount(page, trials);
   },
   read: (page) =>
     page.evaluate(() => {
@@ -105,17 +120,52 @@ const current = {
         ...round,
       };
     }),
-  readSession: (page) =>
-    page.evaluate(() => ({
-      shown: [...document.querySelectorAll("#bars .bar-row .ms")].map((node) =>
-        Number(node.textContent),
-      ),
-      headline: document.getElementById("headline").textContent,
-      storedAverage: JSON.parse(
-        localStorage.getItem("pureReaction.v1"),
-      ).sessions.at(-1).avg,
-    })),
+  readSession: readResultsPanel,
 };
+
+const variant = (name, query = name) => ({
+  name: `variant-${name}`,
+  root: buildWorkingTree,
+  path: `/?variant=${query}&bench=1`,
+  inputs: ["click", "space"],
+  wait: "ff1f44",
+  go: "00ff66",
+  tolerance: 8,
+  ...points,
+  stage: "#stage",
+  async prepare(page, trials) {
+    await page.waitForFunction(() => window.__bench);
+    await setTrialCount(page, trials);
+  },
+  read: (page) =>
+    page.evaluate(() => {
+      const finished = document
+        .getElementById("overlay")
+        .classList.contains("show");
+      const message = document.getElementById("status").textContent;
+      const { depth, trials } = window.__bench;
+      const last = trials.at(-1);
+      return {
+        count: finished
+          ? document.querySelectorAll("#bars .bar-row").length
+          : Number(/^trial (\d+)\//.exec(message)[1]),
+        finished,
+        message,
+        shown: null,
+        exact: last?.result ?? null,
+        status: last?.status ?? null,
+        source: last?.source ?? null,
+        onsetMs: last?.onset ?? null,
+        pressMs: last?.eventTime ?? null,
+        handlerMs: last?.handlerTime ?? null,
+        deadlineMs: last?.deadline ?? null,
+        frameMs: last?.frameTime ?? null,
+        drawMs: last?.drawTime ?? null,
+        depth,
+      };
+    }),
+  readSession: readResultsPanel,
+});
 
 function readReactState(selector) {
   const stage = document.querySelector(selector);
@@ -297,7 +347,15 @@ const rivalRaf = {
 };
 
 export const targets = Object.fromEntries(
-  [current, humanbenchmark, freescreentest, rivalDate, rivalRaf].map(
-    (target) => [target.name, target],
-  ),
+  [
+    current,
+    variant("a"),
+    variant("b"),
+    variant("c"),
+    variant("c-webgl", "c&ctx=webgl"),
+    humanbenchmark,
+    freescreentest,
+    rivalDate,
+    rivalRaf,
+  ].map((target) => [target.name, target]),
 );

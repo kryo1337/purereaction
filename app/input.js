@@ -1,0 +1,70 @@
+export function createInput({ stage, isControl, press, reset }) {
+  let holder = null;
+
+  function hold(source, { timeStamp }) {
+    const handlerTime = performance.now();
+    if (holder !== null) return;
+    holder = source;
+    press(timeStamp > 0 ? timeStamp : handlerTime, handlerTime);
+  }
+
+  function release(source) {
+    if (holder === source) holder = null;
+  }
+
+  const active = { capture: true, passive: false };
+  const passive = { capture: true, passive: true };
+
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.button !== 0 || isControl(e.target)) return;
+      const isOnStage = stage.contains(e.target);
+      hold(e.pointerId, e);
+      e.preventDefault();
+      if (isOnStage) stage.setPointerCapture(e.pointerId);
+    },
+    active,
+  );
+
+  window.addEventListener(
+    "pointerup",
+    (e) => {
+      if (e.button === 0) e.preventDefault();
+      release(e.pointerId);
+    },
+    active,
+  );
+
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.code === "Space") {
+        if (!e.repeat) hold("Space", e);
+        e.preventDefault();
+      } else if (e.code === "KeyR" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        reset();
+      }
+    },
+    active,
+  );
+
+  window.addEventListener(
+    "keyup",
+    (e) => {
+      if (e.code === "Space") release("Space");
+    },
+    passive,
+  );
+
+  const releaseAll = () => {
+    holder = null;
+  };
+  window.addEventListener("pointercancel", (e) => release(e.pointerId));
+  window.addEventListener("blur", releaseAll);
+  stage.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  return { releaseAll };
+}

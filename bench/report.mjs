@@ -47,6 +47,7 @@ function derive(record, shownLater) {
     dropStrict: robot.dropStrict,
     shownInState: page.shownFrom === "page state",
     onsetFromDate: page.onsetMs == null && page.wallOnsetMs != null,
+    source: page.source,
     roundsToShown: page.exact == null ? null : Math.round(page.exact) === shown,
   };
 }
@@ -210,6 +211,19 @@ function describeDateOnset(groups) {
   return `Pages that take this time from \`Date\` (${pages.join(", ")}) give whole milliseconds, always cut down. Their onset error reads 0.5 ms too early on average. The result error does not have this shift, because the press is cut down too.`;
 }
 
+function describeSources(groups) {
+  const lines = [...groups].flatMap(([name, { trials }]) => {
+    const known = trials.filter(({ source }) => source);
+    if (!known.length) return [];
+    const counts = [...Map.groupBy(known, ({ source }) => source)].map(
+      ([source, { length }]) => `${length} x ${source}`,
+    );
+    return [`- ${name.replace(" | ", ", ")}: ${counts.join(", ")}`];
+  });
+  if (!lines.length) return "";
+  return ["Where the pages took this time from:", "", ...lines].join("\n");
+}
+
 const paragraphs = (...texts) => texts.filter(Boolean).join("\n\n");
 
 function buildReport(records, { title, commands }) {
@@ -259,7 +273,7 @@ ${describeRounding(groups)}
 
 The time the page takes as the start of green, minus green. Below 0 the page starts its clock too early.
 
-${paragraphs(describeDateOnset(groups), metricTable(groups, "onset"))}
+${paragraphs(describeDateOnset(groups), metricTable(groups, "onset"), describeSources(groups))}
 
 ### Draw latency
 

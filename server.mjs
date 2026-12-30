@@ -27,16 +27,9 @@ const server = http.createServer(async (req, res) => {
     );
     const type = mime[extname(path)] || "application/octet-stream";
 
-    let cacheControl = "no-store";
-    if (path.endsWith(".wasm") || path.endsWith(".js")) {
-      cacheControl = "public, max-age=31536000, immutable";
-    } else if (path.endsWith(".html")) {
-      cacheControl = "no-cache";
-    }
-
     res.writeHead(200, {
       "content-type": type,
-      "cache-control": cacheControl,
+      "cache-control": "no-cache",
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "require-corp",
     });

@@ -41,3 +41,13 @@ export function buildRevision(name, revision) {
   }
   return new URL(`../build/${name}/dist/`, import.meta.url);
 }
+
+let workingTree = null;
+
+export function buildWorkingTree() {
+  if (!workingTree) {
+    execute("npm", ["run", "build"], { cwd: repository });
+    workingTree = new URL("../../dist/", import.meta.url);
+  }
+  return workingTree;
+}
