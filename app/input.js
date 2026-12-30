@@ -18,17 +18,31 @@ export function createInput({
     if (holder === source) holder = null;
   }
 
+  function pressPointer(e) {
+    if (isControl(e.target)) return;
+    const isOnStage = stage.contains(e.target);
+    hold(e.pointerId, e);
+    e.preventDefault();
+    if (isOnStage) stage.setPointerCapture(e.pointerId);
+  }
+
   const active = { capture: true, passive: false };
   const passive = { capture: true, passive: true };
 
   window.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.button !== 0 || isControl(e.target)) return;
-      const isOnStage = stage.contains(e.target);
-      hold(e.pointerId, e);
-      e.preventDefault();
-      if (isOnStage) stage.setPointerCapture(e.pointerId);
+      if (e.button === 0) pressPointer(e);
+    },
+    active,
+  );
+
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.button !== 0) return;
+      if (e.buttons & 1) pressPointer(e);
+      else release(e.pointerId);
     },
     active,
   );
@@ -47,7 +61,7 @@ export function createInput({
     (e) => {
       if (e.target instanceof HTMLInputElement) return;
       if (e.code === "Space") {
-        if (e.target.id === "fullscreen") return;
+        if (e.target instanceof HTMLButtonElement) return;
         if (!e.repeat) hold("Space", e);
         e.preventDefault();
       } else if (e.code === "KeyR" && !e.ctrlKey && !e.metaKey) {

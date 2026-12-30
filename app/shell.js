@@ -5,19 +5,25 @@ const DEFAULT_GOAL = 5;
 const LARGEST_GOAL = 999999;
 const MOST_BARS = 60;
 
-function loadStore() {
-  const store = { bestFast: 0, bestAvg: 0, sessions: [] };
+const isTime = (value) => Number.isFinite(value) && value > 0;
+
+function loadStore(known) {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORE_KEY));
     if (parsed && typeof parsed === "object") {
-      store.bestFast = +parsed.bestFast || 0;
-      store.bestAvg = +parsed.bestAvg || 0;
-      if (Array.isArray(parsed.sessions)) {
-        store.sessions = parsed.sessions.slice(-STORED_SESSIONS);
-      }
+      const { bestFast, bestAvg, sessions } = parsed;
+      return {
+        bestFast: isTime(bestFast) ? bestFast : 0,
+        bestAvg: isTime(bestAvg) ? bestAvg : 0,
+        sessions: Array.isArray(sessions)
+          ? sessions
+              .filter((session) => isTime(session?.avg))
+              .slice(-STORED_SESSIONS)
+          : [],
+      };
     }
   } catch {}
-  return store;
+  return known;
 }
 
 function saveStore(store) {
@@ -64,7 +70,7 @@ export function createShell() {
   const barsNote = byId("bars-note");
   const restartButton = byId("restart");
 
-  const store = loadStore();
+  let store = loadStore({ bestFast: 0, bestAvg: 0, sessions: [] });
   let goal = parseInt(goalField.value, 10) || DEFAULT_GOAL;
   let progress = 0;
 
@@ -159,6 +165,7 @@ export function createShell() {
       byId("slow").textContent = `${Math.round(slowest)} ms`;
       drawBars(results, fastest, slowest);
 
+      store = loadStore(store);
       const best = describeBest(fastest);
       if (store.bestFast === 0 || fastest < store.bestFast) {
         store.bestFast = fastest;

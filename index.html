@@ -129,6 +129,7 @@
         font-variant-numeric: tabular-nums;
         touch-action: none;
         contain: strict;
+        forced-color-adjust: none;
       }
       #stage > :not([elementtiming]) {
         display: none;
@@ -191,15 +192,18 @@
       #bar {
         display: grid;
         gap: 12px;
-        padding-top: 16px;
+        padding-top: 15px;
         color: var(--muted);
         text-align: center;
       }
       #status {
         color: var(--text);
         font-variant-numeric: tabular-nums;
-        column-gap: 12px;
         contain: content;
+      }
+      #status,
+      footer .axis {
+        column-gap: 6px;
       }
       #status > :only-child {
         grid-column: 1 / -1;
@@ -212,6 +216,12 @@
       }
       #hint {
         position: relative;
+      }
+      #hint kbd {
+        margin: 0 2px;
+      }
+      #hint kbd:last-child {
+        margin-right: 0;
       }
       #custom-error:not([hidden]) {
         position: absolute;
@@ -234,16 +244,18 @@
         grid-template-columns: repeat(3, 1fr);
         gap: 1px;
         width: min(100%, 480px);
-        margin: 0 auto;
+        margin: 6px auto 0;
         background: var(--border);
-        border: 1px solid var(--border);
+        box-shadow: 0 0 0 1px var(--border);
       }
       #controls > * {
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        min-height: 42px;
+        gap: 5px;
+        padding: 9px 0 10px;
+        line-height: 1;
         background: var(--surface);
       }
       kbd,
@@ -255,7 +267,6 @@
         display: inline-flex;
         align-items: center;
         padding: 0 8px;
-        margin: 0 2px;
         background: var(--surface-2);
         border: 1px solid var(--border-2);
         border-bottom-width: 2px;
@@ -292,14 +303,11 @@
         color: color-mix(in srgb, var(--muted) 50%, transparent);
       }
       footer {
-        padding: 24px 0 14px;
+        padding: 21px 0 17px;
         font-size: 13px;
         color: var(--faint);
         text-align: center;
         pointer-events: none;
-      }
-      footer .axis {
-        column-gap: 0.5em;
       }
       footer a {
         color: var(--text);
@@ -317,6 +325,13 @@
       :focus-visible {
         outline: 2px solid var(--text);
         outline-offset: 2px;
+      }
+      #controls button:focus-visible {
+        position: relative;
+        z-index: 1;
+      }
+      #bars:focus-visible {
+        outline-offset: -2px;
       }
       #overlay {
         position: absolute;
@@ -341,8 +356,10 @@
         display: flex;
         flex-direction: column;
         width: var(--panel-width);
-        max-height: calc(100% - 8px);
-        padding: 22px 24px 24px;
+        max-height: calc(100% - 32px);
+        overflow-y: auto;
+        scrollbar-color: var(--border-2) transparent;
+        padding: 21px 24px 24px;
         background: var(--surface);
         border: 1px solid var(--border-2);
         text-align: center;
@@ -359,14 +376,14 @@
         color: var(--muted);
       }
       #headline {
-        margin: 10px 0 2px;
+        margin: 8px 0 3px;
         font-size: 72px;
         line-height: 1;
         font-weight: 700;
         color: var(--value);
       }
       #pb-line {
-        margin: 12px 0 16px;
+        margin: 12px 0 15px;
         font-size: 14px;
         line-height: 20px;
         color: var(--muted);
@@ -381,18 +398,19 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 1px;
-        margin-bottom: 16px;
+        margin-bottom: 17px;
         background: var(--border);
         border: 1px solid var(--border);
       }
       #stats div {
-        padding: 9px 6px;
+        padding: 11px 6px 7px;
         background: var(--surface-2);
       }
       #stats .label {
         display: block;
         margin-bottom: 3px;
         letter-spacing: 0.08em;
+        text-indent: 0.08em;
       }
       #stats .v {
         font-size: 19px;
@@ -402,10 +420,10 @@
         grid-template-columns: calc(var(--panel-width) - 50px);
         justify-content: center;
         gap: 4px;
-        max-height: 144px;
-        margin: 0 -24px 18px;
+        min-height: 16px;
+        max-height: 150px;
+        margin: 0 -24px 17px;
         overflow-y: auto;
-        scrollbar-color: var(--border-2) transparent;
         scrollbar-gutter: stable both-edges;
       }
       .bar-row {
@@ -445,8 +463,11 @@
       .bar-row.worst .ms {
         color: var(--wait);
       }
+      #bars:empty {
+        display: none;
+      }
       #bars-note {
-        margin: -8px 0 16px;
+        margin-bottom: 17px;
         font-size: 13px;
         color: var(--faint);
       }
@@ -473,36 +494,78 @@
         kbd {
           display: none;
         }
+        #bar {
+          gap: 9px;
+        }
+        #controls {
+          margin-top: 4px;
+        }
+        #controls button {
+          padding: 2px 0 0;
+        }
       }
-      @media (max-width: 520px) {
-        #trial-count {
-          width: 48px;
+      @media (max-height: 599px) {
+        #panel {
+          padding: 18px 24px 20px;
+        }
+        #headline {
+          margin-top: 5px;
+          font-size: 64px;
+        }
+        #pb-line {
+          margin: 9px 0 12px;
+        }
+        #stats,
+        #bars,
+        #bars-note {
+          margin-bottom: 14px;
         }
       }
       @media (max-height: 539px) {
         #panel {
-          padding: 12px 24px 14px;
+          padding: 10px 24px 14px;
         }
         #headline {
-          margin-top: 4px;
-          font-size: 48px;
+          margin: 2px 0 1px;
+          font-size: 46px;
         }
         #pb-line {
-          margin: 6px 0 8px;
+          margin: 5px 0 7px;
           line-height: 16px;
         }
         #stats {
           margin-bottom: 10px;
         }
         #stats div {
-          padding: 6px;
+          padding: 7px 6px 2px;
         }
         #bars {
           gap: 2px;
-          margin-bottom: 10px;
+          max-height: 136px;
+        }
+        #bars,
+        #bars-note {
+          margin-bottom: 8px;
         }
         #reset {
-          height: 36px;
+          height: 34px;
+        }
+      }
+      @media (max-height: 389px) {
+        #panel {
+          padding: 7px 24px 10px;
+        }
+        #headline {
+          font-size: 32px;
+        }
+        #pb-line {
+          margin: 4px 0 6px;
+        }
+        #stats div {
+          padding: 6px 6px 1px;
+        }
+        #reset {
+          height: 32px;
         }
       }
       @media (max-height: 539px) and (min-width: 521px) {
@@ -519,7 +582,10 @@
         }
         #bar {
           gap: 8px;
-          padding: 10px 0 12px;
+          padding: 10px 0 13px;
+        }
+        #controls {
+          margin-top: 0;
         }
         #status,
         #hint {
@@ -605,7 +671,7 @@
           <span id="custom-error" role="alert" hidden></span>
         </div>
         <div id="controls">
-          <button id="restart" type="button"><kbd>r</kbd> reset</button>
+          <button id="restart" type="button">reset <kbd>r</kbd></button>
           <label
             >trials
             <input
@@ -617,7 +683,7 @@
               step="1"
               value="5"
           /></label>
-          <button id="fullscreen" type="button"><kbd>f</kbd> fullscreen</button>
+          <button id="fullscreen" type="button">fullscreen <kbd>f</kbd></button>
         </div>
       </div>
       <footer>

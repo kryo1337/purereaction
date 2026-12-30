@@ -4,7 +4,7 @@ import { buildWorkingTree } from "./lib/revision.mjs";
 import { startServer } from "./lib/server.mjs";
 
 const chromePath = "/usr/bin/google-chrome";
-const reactionMs = [150, 95, 125, 180, 110];
+const reactionMs = [225, 185, 210, 250, 195];
 
 export const sessionTrials = reactionMs.length;
 
@@ -52,7 +52,10 @@ async function openPage(browser, server, { width, height, touch, stored }) {
 }
 
 export const waitForView = (page, view) =>
-  page.waitForSelector(`#stage[data-view="${view}"]`);
+  page.waitForFunction(
+    (name) => document.getElementById("stage").dataset.view === name,
+    view,
+  );
 
 async function aim(page) {
   const { x, y, width, height } = await page.locator("#stage").boundingBox();
