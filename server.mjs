@@ -1,8 +1,11 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname } from "node:path";
+import { extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const port = process.env.PORT || 3000;
+const host = process.env.HOST || "127.0.0.1";
+const root = fileURLToPath(new URL(".", import.meta.url));
 
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -19,24 +22,19 @@ const mime = {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
-    let path = url.pathname;
+    let path = decodeURIComponent(url.pathname);
     if (path === "/" || path === "") path = "/index.html";
-    const filePath = new URL(`.${path}`, import.meta.url);
-    const data = await readFile(filePath).catch(() =>
-      readFile(new URL(`./public${path}`, import.meta.url)),
+    if (path.split(/[\\/]/).some((part) => part.startsWith("."))) {
+      throw new Error("hidden");
+    }
+    const data = await readFile(join(root, path)).catch(() =>
+      readFile(join(root, "public", path)),
     );
     const type = mime[extname(path)] || "application/octet-stream";
 
-    let cacheControl = "no-store";
-    if (path.endsWith(".wasm") || path.endsWith(".js")) {
-      cacheControl = "public, max-age=31536000, immutable";
-    } else if (path.endsWith(".html")) {
-      cacheControl = "no-cache";
-    }
-
     res.writeHead(200, {
       "content-type": type,
-      "cache-control": cacheControl,
+      "cache-control": "no-cache",
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "require-corp",
     });
@@ -47,6 +45,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(port, () => {
-  console.log(`listening on :${port}`);
+server.listen(port, host, () => {
+  console.log(`listening on ${host}:${port}`);
 });

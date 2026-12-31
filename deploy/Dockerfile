@@ -2,7 +2,8 @@ FROM node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY build.mjs index.html worker.js reaction.wasm ./
+COPY build.mjs index.html reaction.wasm ./
+COPY app ./app
 COPY fonts ./fonts
 COPY public ./public
 RUN npm run build && gzip -9 -k dist/index.html

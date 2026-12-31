@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <title>pureReaction</title>
+    <meta
+      name="description"
+      content="reaction time tester, better than humanbenchmark"
+    />
+    <link rel="canonical" href="https://purereaction.kryo.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://purereaction.kryo.dev/" />
+    <meta property="og:site_name" content="pureReaction" />
+    <meta property="og:title" content="pureReaction" />
+    <meta
+      property="og:description"
+      content="reaction time tester, better than humanbenchmark"
+    />
+    <meta property="og:image" content="https://purereaction.kryo.dev/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@kryoxd" />
+    <meta name="theme-color" content="#0b0c0f" />
+    <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png?v=2" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link
+      rel="preload"
+      href="../../reaction.wasm"
+      as="fetch"
+      type="application/wasm"
+      crossorigin
+      fetchpriority="high"
+    />
+    <style>
+      :root {
+        --bg: #0b0c0f;
+        --surface: #15171c;
+        --surface-2: #1c1f26;
+        --border: #262a31;
+        --border-2: #3a404b;
+        --text: #e8eaed;
+        --muted: #a3a9b2;
+        --faint: #878e98;
+        --bar: #59616e;
+        --go: #00ff66;
+        --wait: #ff1f44;
+        --value: #9d7cff;
+      }
+      html,
+      body {
+        height: 100vh;
+        height: 100dvh;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Oxanium, system-ui, sans-serif;
+        font-size: 15px;
+        touch-action: none;
+      }
+      #wrap {
+        display: grid;
+        grid-template-rows: 56px minmax(0, 1fr) auto auto;
+        height: 100vh;
+        height: 100dvh;
+        padding: 0 16px;
+        position: relative;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #brand {
+        display: flex;
+        align-items: center;
+        margin: 0;
+        font-size: 19px;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+        color: var(--muted);
+      }
+      #brand b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      #links {
+        display: flex;
+        gap: 4px;
+        margin-right: -8px;
+      }
+      #links a {
+        display: flex;
+        padding: 8px;
+        color: var(--faint);
+      }
+      #stage {
+        min-height: 0;
+        background: #0040c0;
+        box-shadow: 0 0 0 1px var(--border);
+        touch-action: none;
+        contain: strict;
+      }
+      #stage > * {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #bar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding-top: 16px;
+        color: var(--muted);
+      }
+      #status {
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        white-space: pre;
+        contain: content;
+      }
+      #hint kbd {
+        margin: 0 2px;
+      }
+      #hint .touch {
+        display: none;
+      }
+      #controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      kbd,
+      #trial-count {
+        box-sizing: border-box;
+        height: 26px;
+        vertical-align: middle;
+      }
+      kbd {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border-2);
+        border-bottom-width: 2px;
+        border-radius: 0;
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+      }
+      button {
+        background: none;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      #restart {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        padding: 0;
+        margin-right: 14px;
+      }
+      #trial-count {
+        width: 72px;
+        padding: 0 8px;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border-2);
+        border-radius: 0;
+        font: inherit;
+        appearance: textfield;
+        -moz-appearance: textfield;
+      }
+      #trial-count::-webkit-outer-spin-button,
+      #trial-count::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      #trial-count:disabled {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      #custom-error {
+        color: var(--wait);
+      }
+      footer {
+        display: flex;
+        justify-content: center;
+        gap: 0.4em;
+        padding: 28px 0 14px;
+        font-size: 13px;
+        color: var(--faint);
+        pointer-events: none;
+      }
+      footer a {
+        color: var(--text);
+        font-weight: 700;
+        text-decoration: none;
+        pointer-events: auto;
+      }
+      #links a:hover,
+      #restart:hover {
+        color: var(--text);
+      }
+      footer a:hover {
+        text-decoration: underline;
+      }
+      :focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+      }
+      #overlay {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 20;
+        background: rgba(11, 12, 15, 0.6);
+      }
+      #overlay.show {
+        display: flex;
+        animation: fade 0.12s ease-out;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+      }
+      #panel {
+        box-sizing: border-box;
+        width: min(calc(100vw - 32px), 376px);
+        padding: 22px 24px 24px;
+        background: var(--surface);
+        border: 1px solid var(--border-2);
+        border-radius: 0;
+        text-align: center;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+        font-variant-numeric: tabular-nums;
+      }
+      #panel h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      #headline {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 10px;
+        margin: 6px 0 4px;
+        font-size: 60px;
+        line-height: 1;
+        font-weight: 700;
+        color: var(--value);
+      }
+      #headline span {
+        font-size: 19px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      #pb-line {
+        min-height: 18px;
+        margin-bottom: 16px;
+        font-size: min(14px, 3.6vw);
+        line-height: 18px;
+        white-space: nowrap;
+        color: var(--muted);
+      }
+      #pb-line .up {
+        color: var(--go);
+      }
+      #stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1px;
+        margin-bottom: 16px;
+        background: var(--border);
+        border: 1px solid var(--border);
+      }
+      #stats div {
+        padding: 9px 6px;
+        background: var(--surface-2);
+      }
+      #stats .k {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      #stats .v {
+        font-size: 19px;
+      }
+      #bars {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 144px;
+        margin-bottom: 18px;
+        overflow-y: auto;
+      }
+      .bar-row {
+        display: grid;
+        grid-template-columns: 2ch 1fr 4ch;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        line-height: 16px;
+        text-align: right;
+        color: var(--muted);
+      }
+      .bar-row .n {
+        color: var(--faint);
+      }
+      .bar-track {
+        height: 8px;
+        background: var(--border);
+      }
+      .bar-fill {
+        height: 100%;
+        background: var(--bar);
+      }
+      .bar-row.best .bar-fill {
+        background: var(--go);
+      }
+      .bar-row.best .ms {
+        color: var(--go);
+      }
+      .bar-row.worst .bar-fill {
+        background: var(--wait);
+      }
+      .bar-row.worst .ms {
+        color: var(--wait);
+      }
+      #bars-note {
+        margin: -8px 0 16px;
+        font-size: 13px;
+        color: var(--faint);
+      }
+      #reset {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        font-size: 16px;
+        background: var(--surface-2);
+        border: 1px solid var(--border-2);
+        border-radius: 0;
+      }
+      #reset:hover {
+        background: #262b35;
+        border-color: #525a68;
+      }
+      @media (pointer: coarse) {
+        #hint .touch {
+          display: inline;
+        }
+        #hint .keys,
+        kbd {
+          display: none;
+        }
+        #trial-count {
+          height: 32px;
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 420px) {
+        #panel {
+          padding: 18px 16px;
+        }
+      }
+      @media (max-height: 480px) {
+        #wrap {
+          grid-template-rows: 44px minmax(0, 1fr) auto;
+        }
+        #bar {
+          flex-direction: row;
+          justify-content: center;
+          gap: 32px;
+          min-height: 44px;
+          padding: 0;
+        }
+        #hint,
+        footer {
+          display: none;
+        }
+        #panel {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 24px;
+          align-items: center;
+          width: min(calc(100vw - 32px), 640px);
+          padding: 16px 20px;
+        }
+        #pb-line {
+          font-size: 13px;
+        }
+        #panel > * {
+          grid-column: 1;
+        }
+        #panel #stats,
+        #panel #bars,
+        #panel #bars-note {
+          grid-column: 2;
+        }
+        #stats {
+          grid-row: 1 / span 3;
+        }
+        #bars {
+          grid-row: 4 / span 2;
+          margin: 0;
+        }
+        #reset {
+          grid-row: 4;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wrap">
+      <header>
+        <h1 id="brand">
+          <b>pure</b>Reaction
+        </h1>
+        <div id="links">
+          <a href="https://x.com/kryoxd" target="_blank" aria-label="X">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 4l11.733 16h4.267l-11.733 -16z" />
+            <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
+          </svg>
+          </a>
+          <a
+            href="https://github.com/kryo1337/purereaction"
+            target="_blank"
+            aria-label="GitHub"
+          >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"
+            />
+          </svg>
+          </a>
+        </div>
+      </header>
+      <div id="stage"></div>
+      <div id="bar">
+        <div id="status"></div>
+        <div id="hint">
+          <span class="keys"
+            >wait for green, then <kbd>click</kbd> or <kbd>space</kbd></span
+          ><span class="touch">wait for green, then tap</span>
+        </div>
+        <div id="controls">
+          <span id="custom-error" role="alert" hidden></span>
+          <button id="restart" type="button"><kbd>r</kbd> reset</button>
+          <label for="trial-count">trials</label>
+          <input
+            id="trial-count"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="999999"
+            step="1"
+            value="5"
+          />
+        </div>
+      </div>
+      <footer>
+        <span
+          >developed by <a href="https://kryo.dev" target="_blank">kryo</a></span
+        >
+        <span>&middot; &copy; pureReaction</span>
+      </footer>
+      <div id="overlay">
+        <div id="panel" role="dialog" aria-labelledby="resultsTitle">
+          <h2 id="resultsTitle">Session &middot; 5 trials</h2>
+          <div id="headline">- <span>ms avg</span></div>
+          <div id="pb-line"></div>
+          <div id="stats">
+            <div>
+              <span class="k">fastest</span><span class="v" id="fast">-</span>
+            </div>
+            <div>
+              <span class="k">slowest</span><span class="v" id="slow">-</span>
+            </div>
+            <div>
+              <span class="k">median</span><span class="v" id="med">-</span>
+            </div>
+            <div>
+              <span class="k">spread</span><span class="v" id="spread">-</span>
+            </div>
+          </div>
+          <div id="bars"></div>
+          <div id="bars-note" hidden></div>
+          <button id="reset" type="button">go again <kbd>r</kbd></button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="app/main.js"></script>
+  </body>
+</html>
