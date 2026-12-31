@@ -2,7 +2,8 @@ import { mkdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { openLedger } from "./lib/ledger.mjs";
+import { currentBackend, isWayland } from "./lib/backend.mjs";
+import { createLedger, openLedger } from "./lib/ledger.mjs";
 import { orderRuns, runPlan } from "./lib/runner.mjs";
 import { targets } from "./lib/targets.mjs";
 
@@ -56,6 +57,12 @@ const plans = {
     rounds: 2,
     entries: [sameInput("page", "click", 20), sameInput("page", "space", 20)],
   },
+  real: {
+    rounds: 5,
+    entries: ["humanbenchmark", "freescreentest", "page"].map((name) =>
+      sameInput(name, "click", 20),
+    ),
+  },
 };
 
 const { values: options } = parseArgs({
@@ -69,8 +76,20 @@ const { values: options } = parseArgs({
     out: { type: "string" },
     seed: { type: "string", default: "20261230" },
     retry: { type: "boolean", default: false },
+    backend: { type: "string" },
   },
 });
+
+if (options.backend) process.env.BENCH_BACKEND = options.backend;
+currentBackend();
+
+function openBackendLedger(name) {
+  if (!isWayland()) return openLedger(`${dataDir}live-ledger.json`);
+  const ledger = `${dataDir}live-ledger-${name}.json`;
+  const sites = Object.values(targets).map(({ site }) => site);
+  createLedger(ledger, sites.filter(Boolean));
+  return openLedger(ledger, name);
+}
 
 function wholeNumber(name) {
   const value = Number(options[name]);
@@ -115,13 +134,14 @@ if (!out) throw new Error("--targets needs --out");
 const file = out.includes("/") ? resolve(out) : `${dataDir}${out}.jsonl`;
 mkdirSync(dirname(file), { recursive: true });
 
+const name = basename(file, ".jsonl");
 const { failed } = await runPlan({
-  name: basename(file, ".jsonl"),
+  name,
   file,
   seed,
   runs: orderRuns(rounds, entries, seed),
   targets,
-  ledger: openLedger(`${dataDir}live-ledger.json`),
+  ledger: openBackendLedger(name),
   retry: options.retry,
 });
 console.log(`${file}${failed ? `, ${failed} runs failed` : ""}`);

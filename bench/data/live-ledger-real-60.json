@@ -1,0 +1,1406 @@
+{
+  "humanbenchmark.com": [
+    {
+      "at": "2026-12-31T08:23:36.473Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:23:40.562Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:23:44.534Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:23:48.258Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:23:53.233Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:23:58.247Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:24:03.173Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:24:08.423Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:24:12.017Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:24:15.501Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:24:20.971Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:24:25.629Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:24:30.593Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:24:35.403Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:24:39.957Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:24:43.320Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:24:46.989Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:24:51.756Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:24:55.856Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:24:59.861Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/1",
+      "input": "click",
+      "trial": 20
+    },
+    {
+      "at": "2026-12-31T08:27:54.404Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:27:58.076Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:28:01.714Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:28:05.853Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:28:09.939Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:28:13.854Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:28:17.917Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:28:21.272Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:28:26.324Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:28:31.965Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:28:36.517Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:28:40.647Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:28:45.811Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:28:51.290Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:28:56.481Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:29:01.978Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:29:05.664Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:29:10.653Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:29:16.003Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:29:19.889Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/2",
+      "input": "click",
+      "trial": 20
+    },
+    {
+      "at": "2026-12-31T08:31:47.332Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:31:52.985Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:31:58.263Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:32:03.427Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:32:08.355Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:32:12.978Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:32:16.843Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:32:20.442Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:32:24.164Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:32:28.335Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:32:32.555Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:32:37.439Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:32:42.949Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:32:48.323Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:32:53.550Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:32:56.807Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:33:02.056Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:33:06.958Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:33:12.482Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:33:15.758Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/3",
+      "input": "click",
+      "trial": 20
+    },
+    {
+      "at": "2026-12-31T08:34:51.136Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:34:56.167Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:35:00.726Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:35:05.483Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:35:09.248Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:35:13.875Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:35:19.326Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:35:23.323Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:35:27.034Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:35:31.914Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:35:37.539Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:35:42.651Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:35:46.868Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:35:52.534Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:35:57.672Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:36:03.405Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:36:07.577Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:36:12.075Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:36:16.756Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:36:21.192Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/4",
+      "input": "click",
+      "trial": 20
+    },
+    {
+      "at": "2026-12-31T08:39:06.670Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:39:10.249Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:39:15.459Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:39:19.423Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:39:25.018Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:39:29.312Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:39:34.248Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:39:37.744Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:39:41.571Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:39:45.116Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:39:50.879Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:39:54.374Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:39:58.718Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:40:02.696Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:40:07.144Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:42:55.494Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:42:59.208Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:43:03.356Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:43:08.191Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:43:12.697Z",
+      "data": "real-60",
+      "key": "humanbenchmark/click/5",
+      "input": "click",
+      "trial": 20
+    }
+  ],
+  "freescreentest.com": [
+    {
+      "at": "2026-12-31T08:25:07.965Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:25:13.049Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:25:17.219Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:25:22.341Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:25:24.705Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:25:28.608Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:25:33.172Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:25:36.603Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:25:40.509Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:25:45.270Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:25:50.588Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:25:54.184Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:25:58.766Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:26:04.012Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:26:07.333Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:26:12.219Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:26:16.022Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:26:19.152Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:26:24.362Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:26:27.221Z",
+      "data": "real-60",
+      "key": "freescreentest/click/1",
+      "input": "click",
+      "trial": 20
+    },
+    {
+      "at": "2026-12-31T08:26:34.356Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:26:38.794Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:26:41.918Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:26:45.507Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:26:48.878Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:26:52.898Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:26:57.984Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:27:02.374Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:27:06.907Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:27:09.633Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:27:13.153Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:27:15.678Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:27:18.948Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:27:23.449Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:27:27.105Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:27:32.109Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:27:35.356Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:27:39.468Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:27:43.213Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:27:46.773Z",
+      "data": "real-60",
+      "key": "freescreentest/click/2",
+      "input": "click",
+      "trial": 20
+    },
+    {
+      "at": "2026-12-31T08:33:23.040Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:33:27.804Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:33:32.511Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:33:37.003Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:33:39.751Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:33:44.296Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:33:47.664Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:33:52.246Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:33:56.300Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:34:00.407Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:34:06.046Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:34:08.953Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:34:13.395Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:34:17.953Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:34:21.513Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:34:27.471Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:34:31.393Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:34:36.505Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:34:40.440Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:34:44.861Z",
+      "data": "real-60",
+      "key": "freescreentest/click/3",
+      "input": "click",
+      "trial": 20
+    },
+    {
+      "at": "2026-12-31T08:36:28.557Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:36:33.546Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:36:36.480Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:36:40.411Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:36:44.840Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:36:50.045Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:36:53.428Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:36:58.273Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:37:03.099Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:37:07.804Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:37:13.754Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:37:16.164Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:37:21.199Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:37:25.872Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:37:28.698Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:37:32.622Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:37:37.136Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:37:41.328Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:37:43.659Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:37:46.866Z",
+      "data": "real-60",
+      "key": "freescreentest/click/4",
+      "input": "click",
+      "trial": 20
+    },
+    {
+      "at": "2026-12-31T08:40:12.580Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 1
+    },
+    {
+      "at": "2026-12-31T08:40:17.131Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 2
+    },
+    {
+      "at": "2026-12-31T08:40:20.995Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 3
+    },
+    {
+      "at": "2026-12-31T08:40:25.139Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 4
+    },
+    {
+      "at": "2026-12-31T08:40:29.552Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 5
+    },
+    {
+      "at": "2026-12-31T08:40:34.840Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 6
+    },
+    {
+      "at": "2026-12-31T08:40:37.281Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 7
+    },
+    {
+      "at": "2026-12-31T08:40:40.397Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 8
+    },
+    {
+      "at": "2026-12-31T08:40:45.606Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 9
+    },
+    {
+      "at": "2026-12-31T08:40:49.773Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 10
+    },
+    {
+      "at": "2026-12-31T08:40:53.864Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 11
+    },
+    {
+      "at": "2026-12-31T08:40:57.274Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 12
+    },
+    {
+      "at": "2026-12-31T08:41:02.236Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 13
+    },
+    {
+      "at": "2026-12-31T08:41:06.406Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 14
+    },
+    {
+      "at": "2026-12-31T08:41:11.667Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 15
+    },
+    {
+      "at": "2026-12-31T08:41:15.115Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 16
+    },
+    {
+      "at": "2026-12-31T08:41:20.316Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 17
+    },
+    {
+      "at": "2026-12-31T08:41:24.802Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 18
+    },
+    {
+      "at": "2026-12-31T08:41:27.633Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 19
+    },
+    {
+      "at": "2026-12-31T08:41:31.622Z",
+      "data": "real-60",
+      "key": "freescreentest/click/5",
+      "input": "click",
+      "trial": 20
+    }
+  ]
+}

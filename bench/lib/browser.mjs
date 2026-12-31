@@ -1,5 +1,6 @@
 import { mkdtempSync } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import {
   browserCpus,
@@ -13,14 +14,19 @@ import {
 import { screen } from "./display.mjs";
 
 const chromePath = "/usr/bin/google-chrome";
+const closeTimeoutMs = 3000;
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 
-export const chromeFlags = [
+export const neutralFlags = [
   "--no-first-run",
   "--no-default-browser-check",
   "--password-store=basic",
   "--disable-background-networking",
   "--disable-component-update",
+];
+
+export const chromeFlags = [
+  ...neutralFlags,
   "--ozone-platform=x11",
   "--window-position=0,0",
   `--window-size=${screen.width},${screen.height}`,
@@ -39,24 +45,28 @@ async function readDebuggingPort(profile) {
   return text.includes("\n") ? Number(text.split("\n")[0]) : 0;
 }
 
-export async function launchBrowser(display, own) {
+export function launchBrowser(display, own) {
+  return startChrome(own, (args) =>
+    spawnPinned(browserCpus, chromePath, [...chromeFlags, ...args], {
+      stdio: "ignore",
+      env: { ...process.env, DISPLAY: display.name },
+    }),
+  );
+}
+
+export async function startChrome(own, spawnChrome) {
   const profile = mkdtempSync("/dev/shm/purereaction-bench-");
   own(() => rm(profile, { recursive: true, force: true, maxRetries: 10 }));
-  const child = spawnPinned(
-    browserCpus,
-    chromePath,
-    [
-      ...chromeFlags,
-      ...proxyFlags,
-      `--user-data-dir=${profile}`,
-      "--remote-debugging-port=0",
-      "about:blank",
-    ],
-    { stdio: "ignore", env: { ...process.env, DISPLAY: display.name } },
-  );
+  const child = spawnChrome([
+    ...proxyFlags,
+    `--user-data-dir=${profile}`,
+    "--remote-debugging-port=0",
+    "about:blank",
+  ]);
   let session;
   own(async () => {
-    await session?.send("Browser.close").catch(() => {});
+    const closed = session?.send("Browser.close").catch(() => {});
+    await Promise.race([closed, sleep(closeTimeoutMs)]);
     if (!session || !(await waitForExit(child, 10000))) await stopGroup(child);
     signalGroup(child, "SIGKILL");
   });

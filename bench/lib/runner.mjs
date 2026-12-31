@@ -3,8 +3,14 @@ import { appendFile } from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
-import { focusPage, viewportOnScreen, withBench } from "./bench.mjs";
-import { chromeFlags, monotonicClock, wallClockOffsetMs } from "./browser.mjs";
+import { isWayland, StopPlanError } from "./backend.mjs";
+import {
+  focusPage,
+  usedChromeFlags,
+  viewportOnScreen,
+  withBench,
+} from "./bench.mjs";
+import { monotonicClock, wallClockOffsetMs } from "./browser.mjs";
 import { LedgerFullError } from "./ledger.mjs";
 import { keepBusy, readLoad } from "./load.mjs";
 import { readRecords } from "./records.mjs";
@@ -76,7 +82,8 @@ function openDataFile(file, header, retry) {
   }
   let records = existsSync(partial) ? readRecords(partial) : [];
   if (!records.length) records = [header];
-  const planOf = ({ seed, runs }) => JSON.stringify([seed, runs]);
+  const planOf = ({ seed, runs, backend }) =>
+    JSON.stringify([seed, runs, backend]);
   if (planOf(records[0]) !== planOf(header)) {
     throw new Error(`${partial} belongs to another plan: use another --out`);
   }
@@ -173,24 +180,31 @@ async function loadTarget({ page }, target, origin, load) {
   throw refused ? new BlockedError(message) : new Error(message);
 }
 
-async function openTarget({ robot, chrome }, target, trials) {
-  const { page } = chrome;
+async function placePoints({ chrome, findPoints }, target) {
+  Object.assign(target, await findPoints?.(chrome.page, target.stage));
+}
+
+async function openTarget(bench, target, trials) {
+  const { page } = bench.chrome;
   await page.waitForSelector(target.stage);
-  await focusPage(robot, page);
+  await focusPage(bench.robot, page);
   await target.prepare?.(page, trials);
   await sleep(2000);
   const viewport = await viewportOnScreen(page);
+  await placePoints(bench, target);
   await checkPage(page, target, viewport);
   return { viewport, clock: await monotonicClock(page) };
 }
 
-async function leaveTrial({ robot, chrome }, target, viewport) {
+async function leaveTrial(bench, target, viewport) {
+  const { robot, chrome } = bench;
   for (let i = 0; i < 5; i++) {
     const { colour } = await robot.pixel(...target.sample);
     const inTrial = [target.wait, target.go].some((wanted) =>
       matchesColour(colour, wanted, target.tolerance),
     );
     if (!inTrial) return;
+    await bench.guard?.(target);
     const [x, y] = target.press;
     await chrome.page.mouse.click(x - viewport.x, y - viewport.y);
     await sleep(300);
@@ -221,10 +235,12 @@ async function measureTrial(bench, target, opened, place, spend) {
   const { viewport, clock } = opened;
   const { page } = bench.chrome;
   await refuseBlock(page, target);
-  await target.beforeTrial?.(page);
+  const prepared = await target.beforeTrial?.(page);
+  if (prepared?.scrolled) await placePoints(bench, target);
   await checkPage(page, target, viewport);
   const before = await target.read(page);
   await sleep(200 + Math.random() * 100);
+  await bench.guard?.(target);
   const ledgerCount = spend?.();
   const robotLog = await bench.robot
     .trial({
@@ -318,6 +334,7 @@ async function performRun(bench, target, origin, planned, data, ledger) {
   try {
     await measureRun(bench, target, planned, place, used, data, ledger);
   } catch (err) {
+    if (err instanceof StopPlanError) throw err;
     const block = await refuseBlock(page, target).catch((found) => found);
     throw block instanceof BlockedError ? block : err;
   }
@@ -416,8 +433,9 @@ async function runLocked({ name, file, seed, runs, targets, ledger, retry }) {
     seed,
     runs,
     press,
-    chromeFlags,
+    chromeFlags: usedChromeFlags(),
     kernel: os.release(),
+    ...(isWayland() && { backend: "wayland" }),
   };
   const data = openDataFile(file, header, retry);
   const isOver = (key) =>
@@ -459,6 +477,7 @@ async function runLocked({ name, file, seed, runs, targets, ledger, retry }) {
       const reason = err.message.split("\n")[0];
       await data.record({ ...end, status: "failed", blocked, reason });
       console.log(`${key}: failed, ${reason}`);
+      if (err instanceof StopPlanError) throw err;
     } finally {
       await server?.close();
     }

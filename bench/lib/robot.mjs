@@ -83,6 +83,10 @@ export async function startRobot(display, seed, own, settings = {}) {
     ],
     { detached: true, stdio: ["pipe", "pipe", "inherit"] },
   );
+  return connectRobot(child, own);
+}
+
+export async function connectRobot(child, own) {
   child.stdin.on("error", () => {});
   own(async () => {
     child.stdin.end();

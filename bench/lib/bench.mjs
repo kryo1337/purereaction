@@ -1,6 +1,15 @@
-import { launchBrowser } from "./browser.mjs";
+import { isWayland } from "./backend.mjs";
+import { chromeFlags, launchBrowser } from "./browser.mjs";
 import { startDisplay } from "./display.mjs";
 import { startRobot } from "./robot.mjs";
+import {
+  chromeFlags as waylandChromeFlags,
+  launchBrowser as launchWaylandBrowser,
+} from "./wayland/browser.mjs";
+import { targetOutput } from "./wayland/display.mjs";
+import { findPoints, viewportOnOutput } from "./wayland/geometry.mjs";
+import { startRobot as startWaylandRobot } from "./wayland/robot.mjs";
+import { checkWindow, guard } from "./wayland/window.mjs";
 
 export async function withCleanup(run) {
   const closers = [];
@@ -33,14 +42,22 @@ export async function withCleanup(run) {
   };
   for (const name in handlers) process.on(name, handlers[name]);
   try {
-    return await run(own);
-  } finally {
+    const result = await run(own).catch(async (err) => {
+      await close().catch(console.error);
+      throw err;
+    });
     await close();
+    return result;
+  } finally {
     for (const name in handlers) process.off(name, handlers[name]);
   }
 }
 
+export const usedChromeFlags = () =>
+  isWayland() ? waylandChromeFlags : chromeFlags;
+
 export function withBench(seed, run) {
+  if (isWayland()) return withWaylandBench(seed, run);
   return withCleanup(async (own) => {
     const display = await startDisplay(own);
     const robot = await startRobot(display, seed, own);
@@ -49,9 +66,22 @@ export function withBench(seed, run) {
   });
 }
 
-export async function focusPage(robot, page) {
+function withWaylandBench(seed, run) {
+  return withCleanup(async (own) => {
+    const display = await targetOutput();
+    const chrome = await launchWaylandBrowser(display, own);
+    const robot = await startWaylandRobot(display, seed, own);
+    return await run({ display, robot, chrome, guard, findPoints });
+  });
+}
+
+async function focusXWindow(robot) {
   const focus = await robot.focus();
   if (focus.status !== "ok") throw new Error("the X focus was not set");
+}
+
+export async function focusPage(robot, page) {
+  await (isWayland() ? checkWindow() : focusXWindow(robot));
   await page.bringToFront();
   await page.waitForFunction(() => document.hasFocus(), null, {
     timeout: 5000,
@@ -59,6 +89,7 @@ export async function focusPage(robot, page) {
 }
 
 export function viewportOnScreen(page) {
+  if (isWayland()) return viewportOnOutput(page);
   return page.evaluate(() => ({
     x: screenX + (outerWidth - innerWidth) / 2,
     y: screenY + outerHeight - innerHeight,

@@ -236,6 +236,15 @@ const humanbenchmark = {
   tolerance: 8,
   ...points,
   stage: '[class*="view-"]',
+  async prepare(page) {
+    const refuse = page.locator("#disagree-btn");
+    const asked = await refuse
+      .waitFor({ state: "visible", timeout: 8000 })
+      .then(() => true, () => false);
+    if (!asked) return;
+    await refuse.click();
+    await refuse.waitFor({ state: "hidden" });
+  },
   async beforeTrial(page) {
     if ((await this.read(page)).phase !== "score") return;
     await page
@@ -275,6 +284,7 @@ const freescreentest = {
     await page.locator("#rtAgain:enabled").click();
     await page.waitForSelector("#rtAgain", { state: "hidden" });
     await this.place(page);
+    return { scrolled: true };
   },
   read: (page) =>
     page.evaluate(() => {

@@ -724,3 +724,342 @@ Green minus the moment the page had planned for green.
 | page | Space | 14.39 | 5.51 | 21.81 | 40 | 0 | 0 | 13.27, 15.34 |
 
 <!-- page:end -->
+
+<!-- real-60:start -->
+
+## On a real screen at 60 Hz
+
+Human Benchmark, FreeScreenTest and the finished page, measured on a desktop instead of the virtual screen: Chrome as a native Wayland window, fullscreen on a real monitor, composited by the GPU. Only the left mouse button is used, because Human Benchmark takes no key. The same monitor was set to 60, 240 and 540 Hz, one section for each.
+
+The machine:
+
+- CPU: AMD Ryzen 7 9850X3D
+- GPU: NVIDIA GeForce RTX 5070 Ti, driver 620.85.02 with the open kernel modules
+- Monitor: ASUS PG27AQWP-G on DisplayPort, 2560x1440, variable refresh rate off
+- Linux 7.3.11, Hyprland 0.57.2 with Aquamarine 0.16.0, no tearing, no direct scanout
+
+The robot is another program here, `robot-wl/`, written in Rust. It asks the compositor for a copy of one pixel (wlr-screencopy) with a request that is only answered when the screen is drawn anyway. So the robot does not make the compositor draw. Green is the time that the compositor puts on the first green copy: the moment right after it handed that frame to the graphics driver. The robot presses through a virtual pointer (zwlr_virtual_pointer_v1).
+
+Two things to know before reading the numbers:
+
+- **Green is the handover, not the light.** The driver shows a frame at the next refresh after the handover, so green lights up between 0 and one refresh later (16.7 ms at 60 Hz, 4.2 ms at 240 Hz, 1.9 ms at 540 Hz). "From the handover to the refresh" estimates this wait for every trial, and "Result error at the refresh" adds it to the result error. The time that the panel needs after the refresh is in no number here.
+- **The presentation time of Chrome is the handover too.** This driver reports a frame as shown when the display hardware has accepted it, mostly a fraction of a millisecond after the handover, and not at the refresh (`nvidia_drm` runs without vblank notification, its default). The finished page takes its onset from that time. So on this machine the page does not see the wait for the refresh: its result error is near 0 against the handover, and against the refresh it is that wait. With a driver that reports the time of the refresh, the page would contain the wait. That was not measured.
+
+A robot that copies every refresh is easier to build, but it changes the result: the compositor then draws all the time, and the frames of Chrome reach the screen about two refreshes later. At 60 Hz the presentation time of the finished page then came 33 ms after its drawing frame, not 9 ms.
+
+Two checks at 60 Hz:
+
+- **The robot and the delay of Chrome.** The finished page records the time of the frame in which it draws green and the presentation time of that frame. After the measurement, runs of 10 trials with the robot took turns with runs without it, where the page is clicked through the DevTools protocol (`BENCH_BACKEND=wayland node control-real.mjs --runs 1`). The medians of the delay between the two times were 8.73, 9.34, 9.03 ms without the robot and 8.99, 8.91, 9.26 ms with it. In the measurement itself the median was 9.14 ms.
+- **The press.** Before the measurement the robot pressed 50 times on a surface of its own. The event arrived 0.18 ms after the send in the median and 0.24 ms at most.
+
+Measured from 2026-12-31 08:22 UTC with Chrome/161.0.8219.4. To measure and to write this section again:
+
+```sh
+cd bench
+npm ci
+node run.mjs --backend wayland --plan real --out real-60
+node report.mjs --section real-60
+```
+
+Set the monitor to 60 Hz and to scale 1 first: at a fractional scale Hyprland 0.57.2 opens a new capture session for every request. A run is a new Chrome with a new profile, one page load, 2 s of rest and then the trials. The robot starts a trial with a click, waits for green, waits 200 ms plus a random 0 to 16.7 ms and clicks. On Human Benchmark it declines the cookie dialog first. The robot watches the screen pixel at x 648, y 653 and presses at x 656, y 653 or watches the screen pixel at x 636, y 318 and presses at x 644, y 318 or watches the screen pixel at x 1061, y 260 and presses at x 1069, y 260. A trial is dropped when the request of the robot was not yet waiting at the frame before green, because the robot may then have missed a frame, when a later copy of the pixel is not green, or when the press left over 0.2 ms late. The strict rule is the same rule here. The live sites have a limit of 100 trials each for one data file, counted in `data/live-ledger-real-60.json`. The runs of all pages take turns, in an order shuffled with seed 20261230. A run that was stopped is measured again from its start, and its trials from before the stop count as failed. Raw trials: `data/real-60.jsonl`. All values are in ms, and the words in the tables are the same as in "Before any change".
+
+**not recorded by the page**: trials that the page refused, because it could not tell when green was shown. The page says so and does not count the trial. These trials are not failures of the bench. In the tables below they are part of "no value".
+
+| page | input | runs | trials | not recorded by the page | failed | dropped | kept | strict rule would drop |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 5 | 100 | 0 | 0 | 0 | 100 | 0 |
+| humanbenchmark | click | 5 | 100 | 0 | 1 | 0 | 99 | 0 |
+| page | click | 5 | 100 | 0 | 0 | 0 | 100 | 0 |
+
+Failed trials and runs:
+
+- 1 x humanbenchmark, click, trial: robot: unexpected_colour
+- 1 x run humanbenchmark/click/5: the press point is not on the stage but on DIV
+
+The pages refused no trial.
+
+### Result error
+
+The number the page shows minus (send - green). Above 0 the page shows too much time, below 0 too little.
+
+Some trials end a session of the page, and then the page shows only the average (19 on humanbenchmark). The number of such a trial comes from the state of the page: it is the whole number that goes into the average.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 9.61 | 0.99 | 11.45 | 100 | 0 | 0 | 9.87, 9.65, 9.19, 9.50, 9.81 |
+| humanbenchmark | click | 11.11 | 1.51 | 12.71 | 99 | 0 | 1 | 11.27, 11.07, 11.12, 11.31, 10.44 |
+| page | click | -0.01 | 0.31 | 0.56 | 100 | 0 | 0 | 0.11, -0.09, -0.04, -0.02, -0.00 |
+
+### Exact result error
+
+The same with the value the page has before rounding. Pages that only work with whole milliseconds have no such value.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 9.55 | 0.94 | 11.27 | 100 | 0 | 0 | 9.60, 9.72, 9.18, 9.45, 9.70 |
+| humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
+| page | click | 0.08 | 0.06 | 0.19 | 100 | 0 | 0 | 0.08, 0.07, 0.07, 0.08, 0.08 |
+
+In 200 of 200 trials with an exact value, that value rounds to the number the page shows.
+
+### Onset error
+
+The time the page takes as the start of green, minus green. Below 0 the page starts its clock too early.
+
+Pages that take this time from `Date` (humanbenchmark) give whole milliseconds, always cut down. Their onset error reads 0.5 ms too early on average. The result error does not have this shift, because the press is cut down too.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | -9.28 | 0.93 | 11.10 | 100 | 0 | 0 | -9.31, -9.37, -8.94, -9.12, -9.40 |
+| humanbenchmark | click | -10.65 | 1.49 | 12.11 | 99 | 0 | 1 | -10.70, -10.58, -10.84, -10.87, -10.15 |
+| page | click | 0.18 | 0.03 | 0.22 | 100 | 0 | 0 | 0.18, 0.17, 0.18, 0.18, 0.18 |
+
+Where the pages took this time from:
+
+- page, click: 100 x presentation
+
+### Draw latency
+
+Green minus the moment the page had planned for green.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | - | - | - | 0 | 0 | 100 | - |
+| humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
+| page | click | 17.32 | 4.83 | 25.24 | 100 | 0 | 0 | 20.66, 18.33, 14.13, 16.17, 15.97 |
+
+### From the handover to the refresh
+
+The time from green, the handover of the frame, to the next refresh of the screen. No result above contains it. After each trial the robot shows a few frames of its own back to back, and the driver reports those at the refresh. The refresh times of a trial are taken from them: the reports come up to about 1 ms late, so the earliest one counts. This makes the estimate good to about 0.5 ms. A frame that is handed over less than about 1 ms before a refresh can miss it, and then the real wait is one refresh longer than the estimate. A trial has no value when the robot got fewer than 4 such reports.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 6.51 | 4.16 | 15.73 | 100 | 0 | 0 | 6.49, 6.18, 6.46, 6.60, 7.62 |
+| humanbenchmark | click | 10.02 | 4.39 | 15.70 | 98 | 0 | 2 | 9.73, 10.05, 9.42, 11.92, 7.26 |
+| page | click | 6.85 | 1.14 | 7.93 | 99 | 0 | 1 | 6.63, 7.07, 6.90, 7.07, 6.93 |
+
+### Result error at the refresh
+
+The result error plus that wait, trial by trial: the number the page shows minus the time from the refresh that first shows green to the send. This is the error against the screen, without the time the panel needs. The chart in the README shows these values.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 16.47 | 4.42 | 25.85 | 100 | 0 | 0 | 15.55, 16.67, 16.31, 16.42, 17.23 |
+| humanbenchmark | click | 20.37 | 5.04 | 27.18 | 98 | 0 | 2 | 20.17, 21.09, 20.43, 24.01, 17.73 |
+| page | click | 6.83 | 1.22 | 8.21 | 99 | 0 | 1 | 6.72, 6.80, 6.83, 7.03, 6.94 |
+
+<!-- real-60:end -->
+
+<!-- real-240:start -->
+
+## On a real screen at 240 Hz
+
+The same measurement as in "On a real screen at 60 Hz", with the monitor at 240 Hz. The machine, the robot and what green means are described there.
+
+Two checks at 240 Hz:
+
+- **The robot and the delay of Chrome.** The finished page records the time of the frame in which it draws green and the presentation time of that frame. After the measurement, runs of 10 trials with the robot took turns with runs without it, where the page is clicked through the DevTools protocol (`BENCH_BACKEND=wayland node control-real.mjs --runs 1`). The medians of the delay between the two times were 4.78, 3.78, 3.91 ms without the robot and 6.27, 5.54, 6.31 ms with it. In the measurement itself the median was 8.27 ms. At this refresh rate the delay comes in steps of one refresh, about 2.6, 6.3 and 10 ms, and the share of each step changes from run to run. The robot may shift that share: its runs were about 2 ms slower here. The result errors of Human Benchmark and FreeScreenTest contain this delay, so they may be that much too high. The result error of the finished page does not contain it.
+- **The press.** Before the measurement the robot pressed 50 times on a surface of its own. The event arrived 0.17 ms after the send in the median and 0.21 ms at most.
+
+Measured from 2026-12-31 08:01 UTC with Chrome/161.0.8219.4. To measure and to write this section again:
+
+```sh
+cd bench
+npm ci
+node run.mjs --backend wayland --plan real --out real-240
+node report.mjs --section real-240
+```
+
+Set the monitor to 240 Hz and to scale 1 first: at a fractional scale Hyprland 0.57.2 opens a new capture session for every request. A run is a new Chrome with a new profile, one page load, 2 s of rest and then the trials. The robot starts a trial with a click, waits for green, waits 200 ms plus a random 0 to 16.7 ms and clicks. On Human Benchmark it declines the cookie dialog first. The robot watches the screen pixel at x 648, y 653 and presses at x 656, y 653 or watches the screen pixel at x 636, y 318 and presses at x 644, y 318 or watches the screen pixel at x 1061, y 260 and presses at x 1069, y 260. A trial is dropped when the request of the robot was not yet waiting at the frame before green, because the robot may then have missed a frame, when a later copy of the pixel is not green, or when the press left over 0.2 ms late. The strict rule is the same rule here. The live sites have a limit of 100 trials each for one data file, counted in `data/live-ledger-real-240.json`. The runs of all pages take turns, in an order shuffled with seed 20261230. A run that was stopped is measured again from its start, and its trials from before the stop count as failed. Raw trials: `data/real-240.jsonl`. All values are in ms, and the words in the tables are the same as in "Before any change".
+
+**not recorded by the page**: trials that the page refused, because it could not tell when green was shown. The page says so and does not count the trial. These trials are not failures of the bench. In the tables below they are part of "no value".
+
+| page | input | runs | trials | not recorded by the page | failed | dropped | kept | strict rule would drop |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 5 | 100 | 0 | 0 | 0 | 100 | 0 |
+| humanbenchmark | click | 5 | 100 | 0 | 0 | 0 | 100 | 0 |
+| page | click | 5 | 100 | 0 | 0 | 0 | 100 | 0 |
+
+No trial and no run failed.
+
+The pages refused no trial.
+
+### Result error
+
+The number the page shows minus (send - green). Above 0 the page shows too much time, below 0 too little.
+
+Some trials end a session of the page, and then the page shows only the average (20 on humanbenchmark). The number of such a trial comes from the state of the page: it is the whole number that goes into the average.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 8.08 | 2.20 | 10.53 | 100 | 0 | 0 | 8.61, 7.98, 8.29, 7.58, 6.08 |
+| humanbenchmark | click | 9.52 | 2.70 | 11.50 | 100 | 0 | 0 | 9.92, 8.55, 8.56, 9.00, 9.82 |
+| page | click | -0.04 | 0.37 | 0.69 | 100 | 0 | 0 | -0.00, -0.09, -0.04, -0.09, 0.02 |
+
+### Exact result error
+
+The same with the value the page has before rounding. Pages that only work with whole milliseconds have no such value.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 8.10 | 2.20 | 10.43 | 100 | 0 | 0 | 8.68, 8.17, 8.24, 7.63, 6.16 |
+| humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
+| page | click | 0.10 | 0.24 | 0.65 | 100 | 0 | 0 | 0.06, 0.15, 0.06, 0.08, 0.18 |
+
+In 200 of 200 trials with an exact value, that value rounds to the number the page shows.
+
+### Onset error
+
+The time the page takes as the start of green, minus green. Below 0 the page starts its clock too early.
+
+Pages that take this time from `Date` (humanbenchmark) give whole milliseconds, always cut down. Their onset error reads 0.5 ms too early on average. The result error does not have this shift, because the press is cut down too.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | -7.92 | 2.20 | 10.14 | 100 | 0 | 0 | -8.44, -7.88, -8.01, -7.33, -6.01 |
+| humanbenchmark | click | -9.26 | 2.63 | 11.02 | 100 | 0 | 0 | -9.59, -8.05, -8.40, -8.45, -9.06 |
+| page | click | 0.18 | 0.23 | 0.86 | 100 | 0 | 0 | 0.21, 0.17, 0.19, 0.18, 0.11 |
+
+Where the pages took this time from:
+
+- page, click: 100 x presentation
+
+### Draw latency
+
+Green minus the moment the page had planned for green.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | - | - | - | 0 | 0 | 100 | - |
+| humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
+| page | click | 15.23 | 5.38 | 23.92 | 100 | 0 | 0 | 16.34, 15.08, 14.30, 16.87, 12.39 |
+
+### From the handover to the refresh
+
+The time from green, the handover of the frame, to the next refresh of the screen. No result above contains it. After each trial the robot shows a few frames of its own back to back, and the driver reports those at the refresh. The refresh times of a trial are taken from them: the reports come up to about 1 ms late, so the earliest one counts. This makes the estimate good to about 0.5 ms. A frame that is handed over less than about 1 ms before a refresh can miss it, and then the real wait is one refresh longer than the estimate. A trial has no value when the robot got fewer than 4 such reports.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 2.10 | 1.28 | 3.92 | 100 | 0 | 0 | 2.71, 2.07, 1.63, 2.86, 1.66 |
+| humanbenchmark | click | 1.86 | 1.20 | 3.90 | 93 | 0 | 7 | 1.85, 2.07, 1.50, 2.18, 1.76 |
+| page | click | 2.47 | 1.13 | 4.08 | 99 | 0 | 1 | 2.35, 3.33, 2.44, 2.78, 1.89 |
+
+### Result error at the refresh
+
+The result error plus that wait, trial by trial: the number the page shows minus the time from the refresh that first shows green to the send. This is the error against the screen, without the time the panel needs. The chart in the README shows these values.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 10.29 | 2.66 | 13.05 | 100 | 0 | 0 | 10.95, 10.68, 9.85, 8.80, 8.40 |
+| humanbenchmark | click | 11.46 | 2.91 | 14.65 | 93 | 0 | 7 | 11.47, 11.88, 10.14, 11.12, 11.59 |
+| page | click | 2.51 | 1.24 | 3.98 | 99 | 0 | 1 | 2.36, 3.29, 2.27, 2.63, 1.94 |
+
+<!-- real-240:end -->
+
+<!-- real-540:start -->
+
+## On a real screen at 540 Hz
+
+The same measurement as in "On a real screen at 60 Hz", with the monitor at 540 Hz. The machine, the robot and what green means are described there.
+
+Two checks at 540 Hz:
+
+- **The robot and the delay of Chrome.** The finished page records the time of the frame in which it draws green and the presentation time of that frame. After the measurement, runs of 10 trials with the robot took turns with runs without it, where the page is clicked through the DevTools protocol (`BENCH_BACKEND=wayland node control-real.mjs --runs 1`). The medians of the delay between the two times were 11.03, 10.67, 11.44 ms without the robot and 11.23, 11.54, 11.32 ms with it. In the measurement itself the median was 8.88 ms. The delay also changes between sessions: this measurement was 2 ms faster than both kinds of runs. The result errors of Human Benchmark and FreeScreenTest contain this delay and change with it.
+- **The press.** Before the measurement the robot pressed 50 times on a surface of its own. The event arrived 0.06 ms after the send in the median and 0.12 ms at most.
+
+Measured from 2026-12-30 21:58 UTC with Chrome/161.0.8219.4. To measure and to write this section again:
+
+```sh
+cd bench
+npm ci
+node run.mjs --backend wayland --plan real --out real-540
+node report.mjs --section real-540
+```
+
+Set the monitor to 540 Hz and to scale 1 first: at a fractional scale Hyprland 0.57.2 opens a new capture session for every request. A run is a new Chrome with a new profile, one page load, 2 s of rest and then the trials. The robot starts a trial with a click, waits for green, waits 200 ms plus a random 0 to 16.7 ms and clicks. On Human Benchmark it declines the cookie dialog first. The robot watches the screen pixel at x 648, y 653 and presses at x 656, y 653 or watches the screen pixel at x 636, y 318 and presses at x 644, y 318 or watches the screen pixel at x 1061, y 260 and presses at x 1069, y 260. A trial is dropped when the request of the robot was not yet waiting at the frame before green, because the robot may then have missed a frame, when a later copy of the pixel is not green, or when the press left over 0.2 ms late. The strict rule is the same rule here. The live sites have a limit of 100 trials each for one data file, counted in `data/live-ledger-real-540.json`. The runs of all pages take turns, in an order shuffled with seed 20261230. A run that was stopped is measured again from its start, and its trials from before the stop count as failed. Raw trials: `data/real-540.jsonl`. All values are in ms, and the words in the tables are the same as in "Before any change".
+
+**not recorded by the page**: trials that the page refused, because it could not tell when green was shown. The page says so and does not count the trial. These trials are not failures of the bench. In the tables below they are part of "no value".
+
+| page | input | runs | trials | not recorded by the page | failed | dropped | kept | strict rule would drop |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 5 | 100 | 0 | 0 | 0 | 100 | 0 |
+| humanbenchmark | click | 5 | 100 | 0 | 0 | 1 | 99 | 1 |
+| page | click | 5 | 106 | 0 | 6 | 0 | 100 | 0 |
+
+Failed trials and runs:
+
+- 6 x page, click, trial: session not finished
+
+The pages refused no trial.
+
+### Result error
+
+The number the page shows minus (send - green). Above 0 the page shows too much time, below 0 too little.
+
+Some trials end a session of the page, and then the page shows only the average (20 on humanbenchmark). The number of such a trial comes from the state of the page: it is the whole number that goes into the average.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 8.16 | 0.95 | 10.03 | 100 | 0 | 0 | 8.21, 8.15, 8.03, 8.12, 8.15 |
+| humanbenchmark | click | 9.99 | 1.30 | 11.70 | 99 | 1 | 0 | 10.35, 9.70, 9.82, 10.09, 9.92 |
+| page | click | -0.40 | 0.48 | 1.20 | 100 | 0 | 6 | -0.56, -0.37, -0.42, -0.23, -0.39 |
+
+### Exact result error
+
+The same with the value the page has before rounding. Pages that only work with whole milliseconds have no such value.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 8.14 | 0.95 | 9.69 | 100 | 0 | 0 | 8.18, 8.15, 7.85, 8.01, 8.16 |
+| humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
+| page | click | -0.23 | 0.42 | 0.97 | 100 | 0 | 6 | -0.63, -0.23, -0.22, -0.10, -0.34 |
+
+In 200 of 200 trials with an exact value, that value rounds to the number the page shows.
+
+### Onset error
+
+The time the page takes as the start of green, minus green. Below 0 the page starts its clock too early.
+
+Pages that take this time from `Date` (humanbenchmark) give whole milliseconds, always cut down. Their onset error reads 0.5 ms too early on average. The result error does not have this shift, because the press is cut down too.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | -8.03 | 0.94 | 9.58 | 100 | 0 | 0 | -8.03, -8.04, -7.73, -7.98, -8.04 |
+| humanbenchmark | click | -9.72 | 1.22 | 11.09 | 99 | 1 | 0 | -9.99, -9.51, -9.52, -9.85, -9.93 |
+| page | click | 0.42 | 0.42 | 1.15 | 100 | 0 | 6 | 0.84, 0.42, 0.40, 0.28, 0.49 |
+
+Where the pages took this time from:
+
+- page, click: 100 x presentation
+
+### Draw latency
+
+Green minus the moment the page had planned for green.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | - | - | - | 0 | 0 | 100 | - |
+| humanbenchmark | click | - | - | - | 0 | 0 | 100 | - |
+| page | click | 12.14 | 2.46 | 16.09 | 100 | 0 | 6 | 12.90, 12.01, 12.09, 12.73, 11.83 |
+
+### From the handover to the refresh
+
+The time from green, the handover of the frame, to the next refresh of the screen. No result above contains it. After each trial the robot shows a few frames of its own back to back, and the driver reports those at the refresh. The refresh times of a trial are taken from them: the reports come up to about 1 ms late, so the earliest one counts. This makes the estimate good to about 0.5 ms. A frame that is handed over less than about 1 ms before a refresh can miss it, and then the real wait is one refresh longer than the estimate. A trial has no value when the robot got fewer than 4 such reports.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 0.75 | 0.50 | 1.75 | 99 | 0 | 1 | 0.86, 0.62, 0.76, 0.65, 0.80 |
+| humanbenchmark | click | 0.84 | 0.45 | 1.64 | 98 | 1 | 1 | 0.66, 0.85, 0.64, 0.93, 0.86 |
+| page | click | 0.76 | 0.45 | 1.74 | 99 | 0 | 7 | 0.70, 0.73, 0.74, 1.04, 0.76 |
+
+### Result error at the refresh
+
+The result error plus that wait, trial by trial: the number the page shows minus the time from the refresh that first shows green to the send. This is the error against the screen, without the time the panel needs. The chart in the README shows these values.
+
+| page | input | median | SD | p95 | n | dropped | no value | median of each run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| freescreentest | click | 9.06 | 1.04 | 10.98 | 99 | 0 | 1 | 9.19, 8.92, 8.90, 9.00, 8.98 |
+| humanbenchmark | click | 10.83 | 1.30 | 12.20 | 98 | 1 | 1 | 11.03, 10.71, 10.54, 11.18, 10.62 |
+| page | click | 0.42 | 0.78 | 1.57 | 99 | 0 | 7 | 0.10, 0.36, 0.26, 0.99, 0.18 |
+
+<!-- real-540:end -->

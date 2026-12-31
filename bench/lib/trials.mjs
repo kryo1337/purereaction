@@ -9,6 +9,21 @@ export const isKept = ({ reason, dropped }) => !reason && !dropped;
 export const isWrong = (trial) =>
   isKept(trial) && Math.abs(trial.values.result) > wrongLimitMs;
 
+export const gridFlips = 3;
+
+const wrap = (value, period) => ((value % period) + period) % period;
+
+function refreshWait({ chainFlipNs, refreshNs, greenNs }) {
+  const flips = (chainFlipNs ?? []).slice(1);
+  if (flips.length < gridFlips) return null;
+  const [first] = flips;
+  const half = refreshNs / 2;
+  const earliest = Math.min(
+    ...flips.map((flip) => wrap(flip - first + half, refreshNs) - half),
+  );
+  return wrap(first + earliest - greenNs, refreshNs) / 1e6;
+}
+
 function derive(record, shownLater) {
   const { key, attempt, trial, input, run, robot, page } = record;
   const place = { label: labelOf(record), input, run };
@@ -29,6 +44,11 @@ function derive(record, shownLater) {
   }
   if (page.deadlineMs != null) {
     values.draw = green - onMonotonic(page.deadlineMs);
+  }
+  const wait = refreshWait(robot);
+  if (wait != null) {
+    values.refresh = wait;
+    values.atRefresh = values.result + wait;
   }
   const gaps = [robot.transitionGapNs, robot.overshootNs];
   return {
