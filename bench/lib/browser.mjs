@@ -1,5 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import {
@@ -14,6 +16,7 @@ import {
 import { screen } from "./display.mjs";
 
 const chromePath = "/usr/bin/google-chrome";
+const profileParent = process.platform === "win32" ? tmpdir() : "/dev/shm";
 const closeTimeoutMs = 3000;
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 
@@ -55,7 +58,7 @@ export function launchBrowser(display, own) {
 }
 
 export async function startChrome(own, spawnChrome) {
-  const profile = mkdtempSync("/dev/shm/purereaction-bench-");
+  const profile = mkdtempSync(join(profileParent, "purereaction-bench-"));
   own(() => rm(profile, { recursive: true, force: true, maxRetries: 10 }));
   const child = spawnChrome([
     ...proxyFlags,

@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { currentBackend, isWayland } from "./lib/backend.mjs";
+import { currentBackend, isRealScreen } from "./lib/backend.mjs";
 import { createLedger, openLedger } from "./lib/ledger.mjs";
 import { orderRuns, runPlan } from "./lib/runner.mjs";
 import { targets } from "./lib/targets.mjs";
@@ -84,7 +84,7 @@ if (options.backend) process.env.BENCH_BACKEND = options.backend;
 currentBackend();
 
 function openBackendLedger(name) {
-  if (!isWayland()) return openLedger(`${dataDir}live-ledger.json`);
+  if (!isRealScreen()) return openLedger(`${dataDir}live-ledger.json`);
   const ledger = `${dataDir}live-ledger-${name}.json`;
   const sites = Object.values(targets).map(({ site }) => site);
   createLedger(ledger, sites.filter(Boolean));

@@ -3,7 +3,7 @@ import { appendFile } from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
-import { isWayland, StopPlanError } from "./backend.mjs";
+import { currentBackend, isRealScreen, StopPlanError } from "./backend.mjs";
 import {
   focusPage,
   usedChromeFlags,
@@ -20,6 +20,11 @@ const press = { delayMs: 200, jitterMs: 16.7, timeoutMs: 8000 };
 const extraTrials = 5;
 const refusalsPerTrial = 5;
 const failuresInARow = 3;
+
+const lockPath =
+  process.platform === "win32"
+    ? "\\\\.\\pipe\\purereaction-bench"
+    : "\0purereaction-bench";
 
 class BlockedError extends Error {}
 
@@ -63,7 +68,7 @@ function lockBench() {
       const taken = err.code === "EADDRINUSE";
       reject(taken ? new Error("another bench run is still going") : err);
     });
-    lock.listen("\0purereaction-bench", () => resolve(lock));
+    lock.listen(lockPath, () => resolve(lock));
   });
 }
 
@@ -329,6 +334,7 @@ async function performRun(bench, target, origin, planned, data, ledger) {
     date: new Date().toISOString(),
     chrome: bench.chrome.product,
     robot: bench.robot.ready,
+    ...(bench.notes && { notes: bench.notes }),
   });
   await loadTarget(bench.chrome, target, origin, load);
   try {
@@ -435,7 +441,7 @@ async function runLocked({ name, file, seed, runs, targets, ledger, retry }) {
     press,
     chromeFlags: usedChromeFlags(),
     kernel: os.release(),
-    ...(isWayland() && { backend: "wayland" }),
+    ...(isRealScreen() && { backend: currentBackend() }),
   };
   const data = openDataFile(file, header, retry);
   const isOver = (key) =>

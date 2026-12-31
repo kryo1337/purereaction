@@ -1,4 +1,4 @@
-const backends = ["xvfb", "wayland"];
+const backends = ["xvfb", "wayland", "windows"];
 
 export class StopPlanError extends Error {}
 
@@ -11,3 +11,7 @@ export function currentBackend() {
 }
 
 export const isWayland = () => currentBackend() === "wayland";
+
+export const isWindows = () => currentBackend() === "windows";
+
+export const isRealScreen = () => currentBackend() !== "xvfb";

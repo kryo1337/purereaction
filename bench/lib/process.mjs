@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 export const browserCpus = "0-2";
 export const robotCpu = 3;
@@ -26,6 +26,13 @@ export function waitForExit(child, timeoutMs) {
 }
 
 export function signalGroup(child, signal) {
+  if (process.platform === "win32") {
+    if (hasExited(child)) return;
+    spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], {
+      stdio: "ignore",
+    });
+    return;
+  }
   try {
     process.kill(-child.pid, signal);
   } catch (err) {

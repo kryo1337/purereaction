@@ -6,7 +6,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repository = fileURLToPath(new URL("../../", import.meta.url));
 const buildDir = fileURLToPath(new URL("../build/", import.meta.url));
@@ -45,6 +46,8 @@ export function buildRevision(name, revision) {
 let workingTree = null;
 
 export function buildWorkingTree() {
+  const built = process.env.BENCH_PAGE_ROOT;
+  if (built) return pathToFileURL(`${resolve(built)}${sep}`);
   if (!workingTree) {
     execute("npm", ["run", "build"], { cwd: repository });
     workingTree = new URL("../../dist/", import.meta.url);

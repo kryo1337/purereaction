@@ -1,4 +1,4 @@
-import { isWayland } from "./backend.mjs";
+import { isWayland, isWindows } from "./backend.mjs";
 import { chromeFlags, launchBrowser } from "./browser.mjs";
 import { startDisplay } from "./display.mjs";
 import { startRobot } from "./robot.mjs";
@@ -10,6 +10,12 @@ import { targetOutput } from "./wayland/display.mjs";
 import { findPoints, viewportOnOutput } from "./wayland/geometry.mjs";
 import { startRobot as startWaylandRobot } from "./wayland/robot.mjs";
 import { checkWindow, guard } from "./wayland/window.mjs";
+import {
+  checkPageWindow,
+  chromeFlags as windowsChromeFlags,
+  viewportOnDisplay,
+  withWindowsBench,
+} from "./windows/bench.mjs";
 
 export async function withCleanup(run) {
   const closers = [];
@@ -53,11 +59,14 @@ export async function withCleanup(run) {
   }
 }
 
-export const usedChromeFlags = () =>
-  isWayland() ? waylandChromeFlags : chromeFlags;
+export function usedChromeFlags() {
+  if (isWindows()) return windowsChromeFlags;
+  return isWayland() ? waylandChromeFlags : chromeFlags;
+}
 
 export function withBench(seed, run) {
   if (isWayland()) return withWaylandBench(seed, run);
+  if (isWindows()) return withWindowsBench(seed, run, withCleanup, findPoints);
   return withCleanup(async (own) => {
     const display = await startDisplay(own);
     const robot = await startRobot(display, seed, own);
@@ -81,6 +90,7 @@ async function focusXWindow(robot) {
 }
 
 export async function focusPage(robot, page) {
+  if (isWindows()) return checkPageWindow(page);
   await (isWayland() ? checkWindow() : focusXWindow(robot));
   await page.bringToFront();
   await page.waitForFunction(() => document.hasFocus(), null, {
@@ -90,6 +100,7 @@ export async function focusPage(robot, page) {
 
 export function viewportOnScreen(page) {
   if (isWayland()) return viewportOnOutput(page);
+  if (isWindows()) return viewportOnDisplay(page);
   return page.evaluate(() => ({
     x: screenX + (outerWidth - innerWidth) / 2,
     y: screenY + outerHeight - innerHeight,
